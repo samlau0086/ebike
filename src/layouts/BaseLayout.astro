@@ -12,6 +12,7 @@ const zh = path.startsWith('/zh');
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="theme-color" content="#102d28" />
     <title>{title}</title>
+    <slot name="head" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -23,7 +24,15 @@ const zh = path.startsWith('/zh');
       const openModal = (product = '') => {
         if (!modal) return;
         const field = modal.querySelector('[name="product_interest"]');
-        if (field && product) field.value = product;
+        if (field && product) {
+          field.querySelectorAll('[data-model-option]').forEach(option => option.remove());
+          if (field.tagName === 'SELECT' && !Array.from(field.options).some(option => option.value === product)) {
+            const option = new Option(product, product);
+            option.dataset.modelOption = 'true';
+            field.add(option);
+          }
+          field.value = product;
+        }
         modal.classList.add('is-open'); document.body.classList.add('modal-open');
         modal.querySelector('[data-modal-close]')?.focus();
       };

@@ -1,0 +1,260 @@
+[
+  {
+    "key": "group_hanchi_product_detail",
+    "title": "产品详情",
+    "fields": [
+      {
+        "key": "field_hanchi_tagline",
+        "label": "产品标语",
+        "name": "tagline",
+        "type": "text",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "tagline"
+      },
+      {
+        "key": "field_hanchi_hero_background",
+        "label": "主视觉背景色",
+        "name": "hero_background",
+        "type": "color_picker",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "heroBackground",
+        "default_value": "#eef0ed",
+        "enable_opacity": 0,
+        "return_format": "string"
+      },
+      {
+        "key": "field_hanchi_colors",
+        "label": "产品配色",
+        "name": "colors",
+        "type": "repeater",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "colors",
+        "layout": "block",
+        "button_label": "添加一项",
+        "min": 0,
+        "sub_fields": [
+          {
+            "key": "field_hanchi_name",
+            "label": "颜色名称",
+            "name": "name",
+            "type": "text",
+            "required": 1,
+            "show_in_graphql": 1,
+            "graphql_field_name": "name"
+          },
+          {
+            "key": "field_hanchi_swatch",
+            "label": "色值",
+            "name": "swatch",
+            "type": "color_picker",
+            "required": 1,
+            "show_in_graphql": 1,
+            "graphql_field_name": "swatch",
+            "enable_opacity": 0,
+            "return_format": "string"
+          },
+          {
+            "key": "field_hanchi_images",
+            "label": "该配色图片",
+            "name": "images",
+            "type": "gallery",
+            "required": 0,
+            "show_in_graphql": 1,
+            "graphql_field_name": "images",
+            "return_format": "id",
+            "preview_size": "medium",
+            "library": "all",
+            "max": 20
+          }
+        ]
+      },
+      {
+        "key": "field_hanchi_detail_images",
+        "label": "细节图片带",
+        "name": "detail_images",
+        "type": "gallery",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "detailImages",
+        "return_format": "id",
+        "preview_size": "medium",
+        "library": "all",
+        "max": 5
+      },
+      {
+        "key": "field_hanchi_specification_image",
+        "label": "规格区产品图",
+        "name": "specification_image",
+        "type": "image",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "specificationImage",
+        "return_format": "id",
+        "preview_size": "medium",
+        "library": "all"
+      },
+      {
+        "key": "field_hanchi_specification_groups",
+        "label": "规格分组",
+        "name": "specification_groups",
+        "type": "repeater",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "specificationGroups",
+        "layout": "block",
+        "button_label": "添加一项",
+        "min": 0,
+        "sub_fields": [
+          {
+            "key": "field_hanchi_specification_title",
+            "label": "分组标题",
+            "name": "title",
+            "type": "text",
+            "required": 1,
+            "show_in_graphql": 1,
+            "graphql_field_name": "title"
+          },
+          {
+            "key": "field_hanchi_rows",
+            "label": "规格行",
+            "name": "rows",
+            "type": "repeater",
+            "required": 0,
+            "show_in_graphql": 1,
+            "graphql_field_name": "rows",
+            "layout": "block",
+            "button_label": "添加一项",
+            "min": 0,
+            "sub_fields": [
+              {
+                "key": "field_hanchi_label",
+                "label": "参数名称",
+                "name": "label",
+                "type": "text",
+                "required": 1,
+                "show_in_graphql": 1,
+                "graphql_field_name": "label"
+              },
+              {
+                "key": "field_hanchi_value",
+                "label": "参数值（含单位）",
+                "name": "value",
+                "type": "text",
+                "required": 1,
+                "show_in_graphql": 1,
+                "graphql_field_name": "value"
+              },
+              {
+                "key": "field_hanchi_highlight",
+                "label": "展示为核心参数",
+                "name": "highlight",
+                "type": "true_false",
+                "required": 0,
+                "show_in_graphql": 1,
+                "graphql_field_name": "highlight",
+                "default_value": 0,
+                "ui": 1,
+                "instructions": "全产品按录入顺序取前 4 项作为核心参数。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "field_hanchi_features",
+        "label": "卖点图文",
+        "name": "features",
+        "type": "repeater",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "features",
+        "layout": "block",
+        "button_label": "添加一项",
+        "min": 0,
+        "sub_fields": [
+          {
+            "key": "field_hanchi_feature_title",
+            "label": "卖点标题",
+            "name": "title",
+            "type": "text",
+            "required": 1,
+            "show_in_graphql": 1,
+            "graphql_field_name": "title"
+          },
+          {
+            "key": "field_hanchi_description",
+            "label": "卖点说明",
+            "name": "description",
+            "type": "textarea",
+            "required": 0,
+            "show_in_graphql": 1,
+            "graphql_field_name": "description",
+            "new_lines": ""
+          },
+          {
+            "key": "field_hanchi_image",
+            "label": "卖点图片",
+            "name": "image",
+            "type": "image",
+            "required": 1,
+            "show_in_graphql": 1,
+            "graphql_field_name": "image",
+            "return_format": "id",
+            "preview_size": "medium",
+            "library": "all"
+          }
+        ]
+      },
+      {
+        "key": "field_hanchi_video_url",
+        "label": "产品视频直链",
+        "name": "video_url",
+        "type": "url",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "videoUrl",
+        "instructions": "填写浏览器可直接播放的视频 URL，推荐 MP4；不是 YouTube 或视频网页链接。"
+      },
+      {
+        "key": "field_hanchi_video_poster",
+        "label": "视频封面",
+        "name": "video_poster",
+        "type": "image",
+        "required": 0,
+        "show_in_graphql": 1,
+        "graphql_field_name": "videoPoster",
+        "return_format": "id",
+        "preview_size": "medium",
+        "library": "all"
+      }
+    ],
+    "location": [
+      [
+        {
+          "param": "post_type",
+          "operator": "==",
+          "value": "product"
+        }
+      ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "active": true,
+    "description": "供 Astro 产品详情页读取；可选模块未填写时隐藏。",
+    "show_in_graphql": 1,
+    "graphql_field_name": "HanchiProductDetail",
+    "map_graphql_types_from_location_rules": 1,
+    "graphql_types": [
+      "SimpleProduct",
+      "VariableProduct",
+      "ExternalProduct",
+      "GroupProduct"
+    ]
+  }
+]

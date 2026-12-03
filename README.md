@@ -4,14 +4,17 @@
 
 ## 技术栈与目录
 
-使用 Astro 7、Astro 组件、JavaScript/TypeScript 和原生 CSS，采用 npm 管理依赖，构建为静态站点；导航在构建时读取 WordPress 的 WPGraphQL，其他页面内容仍为本地静态内容，未接入身份认证。
+使用 Astro 7、Astro 组件、JavaScript/TypeScript 和原生 CSS，采用 npm 管理依赖，构建为静态站点；导航及产品详情在构建时读取 WordPress 的 WPGraphQL，其他页面内容仍为本地静态内容，未接入身份认证。
 
 - `src/pages/`：英文及 `zh/` 中文页面。
 - `src/components/`：导航、搜索结果、页脚及询价弹窗。
 - `src/layouts/`：页面布局与元信息。
 - `src/data/search.mjs`：站内搜索索引与匹配逻辑。
 - `src/styles.css`：共用样式与响应式布局。
-- `tests/`：Node.js 原生搜索回归测试。
+- `src/data/products.mjs`：产品查询、分页、数据归一化与 Product JSON-LD。
+- `src/components/ProductDetail.astro`、`src/styles/product-detail.css`：产品详情布局及响应式样式。
+- `docs/`：产品详情 ACF 字段定义表及可导入 JSON。
+- `tests/`：Node.js 原生回归测试。
 - `public/`：静态资源。
 
 导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为分类下的 Sub Tab，四级菜单作为对应 Sub Tab 下的产品卡片。Sub Tab 用于切换而不跳转，其链接可在 WordPress 中设为 `#`；产品沿用菜单名称与链接。每个分类默认显示第一个 Sub Tab，切换分类时保留各自的选择；空分类或空 Sub Tab 不显示产品卡片。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
@@ -22,7 +25,7 @@ Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab，触屏�
 
 在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
 
-后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。当前前端没有 WooCommerce 的 `/product/` 和 `/product-category/` 动态路由：若菜单使用这些路径，点击会出现 404，需后续实现相应页面或在后台改用已存在的前端链接。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
+后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 产品详情，但尚未实现 `/product-category/` 分类路由，分类菜单需改用现存页面以避免 404。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 
 本地 Local 自签名证书需要由操作系统信任。当前 Node.js 22.23.4 环境可在 PowerShell 使用系统证书运行，例如：
 
@@ -40,6 +43,7 @@ npm run build
 - `/products/electric-bicycles/`
 - `/products/electric-two-wheelers/`
 - `/products/motorcycles/`
+- `/product/{slug}/` — WordPress 已公开产品的英文详情页
 - `/oem-odm/` — 定制与合作能力
 - `/about/` — 公司与集团架构
 - `/contact/` — 询价表单
@@ -63,7 +67,15 @@ npm run build
 npm run preview
 ```
 
-构建产物位于 `dist/`，可部署到静态网站托管服务。搜索无需第三方服务；菜单构建依赖上述 WordPress GraphQL 配置。
+构建产物位于 `dist/`，可部署到静态网站托管服务。搜索无需第三方服务；菜单及产品详情构建依赖上述 WordPress GraphQL 配置。
+
+## 产品详情与 ACF
+
+详情页参考用户提供的 TAILG 产品页结构，沿用瀚驰品牌：主视觉图集、名称与配色、核心参数、细节图带、分组规格、交错卖点图文、视频及询价入口。图集支持缩略图、箭头、键盘及配色切换；规格采用原生折叠面板。询价弹窗会预填当前车型，但投递端点仍需配置。
+
+产品名、slug、SKU、短描述、主图和相册复用 WooCommerce；扩展内容通过 ACF 配置。完整的字段名、类型、子字段、必填规则及 GraphQL 验证方式见 [ACF 字段定义表](docs/ACF-PRODUCT-DETAIL.md)，可直接导入 [ACF 字段组 JSON](docs/acf-product-detail.json)。后台需 ACF PRO、新版 WPGraphQL for ACF 及已有 WooCommerce GraphQL 扩展，无新增前端依赖或环境变量，也不需要项目数据库 Migration。
+
+空模块自动隐藏；核心参数来自规格行中勾选的前 4 项，无需重复录入。整个 ACF 字段组未注册时会警告并生成基础产品页；其他查询或网络错误终止构建。内容发布后须重新构建站点。Product JSON-LD 使用实际内容，不虚构价格、库存和评分。字段导入与真实产品媒体联调尚需后台验收；当前后台的示例产品不代表正式车型。搜索索引仍为本地维护，不会自动收录这些详情页。
 
 ## 站内搜索
 
@@ -82,7 +94,7 @@ npm test
 npm run build
 ```
 
-`npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理，以及 Mega Menu 的悬停、触屏和键盘交互。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
+`npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理、Mega Menu 交互，以及产品数据归一化、查询降级、安全 URL、JSON-LD、ACF 字段唯一性和图集交互。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
 
 ## Git 版本管理
 
@@ -95,7 +107,7 @@ npm run build
 1. **接通询价投递。** 将 `src/components/RFQModal.astro` 和 `src/pages/contact.astro` 中的 `https://formspree.io/f/YOUR_FORM_ID` 替换为客户实际 Formspree 端点，或接入 CRM/API。表单前端已具备，但尚未连接实际收件渠道。
 2. **替换占位图。** 当前使用临时远程图库素材，应替换为客户批准的工厂、产品、团队与测试照片，不得视为瀚驰真实产品或设施。
 3. **确认 OEM/ODM 范围。** 当前文案限于公司资料中所述的车型开发、配置定义、样件试制、工艺验证、生产、市场适配与出口协调。增加贴牌、模具、电池、电机、控制器、认证或设计服务宣传前，需另行确认。
-4. **确认产品目录。** 产品详情页为分类模板，实际车型、参数、下载目录、MOQ 和交期须经客户批准后补充。
+4. **确认产品目录。** 产品详情模板已接入 WooCommerce 与 ACF；导入字段组并录入经客户批准的真实车型、图片和参数后重新构建，下载目录、MOQ 和交期不得使用未经确认的数据。
 5. **审核法律与隐私文案。** 补充客户隐私政策、Cookie 要求及目标市场披露。
 
 ## 字体与设计

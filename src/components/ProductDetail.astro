@@ -1,0 +1,33 @@
+---
+import '../styles/product-detail.css';
+const { product: p } = Astro.props;
+---
+<article class="product-detail" data-product-detail>
+  <section class="product-stage" style={`--product-background:${p.background}`} aria-label={`${p.name} gallery`}>
+    <div class="container product-breadcrumb"><a href="/">Home</a><span>/</span><a href="/products/">Products</a><span>/</span><span>{p.name}</span></div>
+    <div class="product-gallery" tabindex="0" aria-label="Product images; use left and right arrow keys">
+      {p.gallery.length ? <img class="product-main-image" data-main-image src={p.gallery[0].src} alt={p.gallery[0].alt} fetchpriority="high" width="1400" height="1000" /> : <div class="product-image-empty">{p.name}</div>}
+      <button class="gallery-arrow gallery-prev" data-gallery-prev aria-label="Previous product image" hidden={p.gallery.length < 2}>←</button>
+      <button class="gallery-arrow gallery-next" data-gallery-next aria-label="Next product image" hidden={p.gallery.length < 2}>→</button>
+    </div>
+    <div class="product-thumbnails" data-thumbnails aria-label="Select product image">
+      {p.gallery.map((item, index) => <button type="button" data-image-index={index} aria-label={`View image ${index + 1}`} aria-pressed={index === 0}><img src={item.src} alt={item.alt} width="96" height="72" loading="lazy" /></button>)}
+    </div>
+  </section>
+  <section class="container product-intro">
+    <div class="product-heading"><div><div class="eyebrow">HANCHI / ELECTRIC MOBILITY</div><h1>{p.name}</h1>{p.tagline && <p class="product-tagline">{p.tagline}</p>}</div><button class="btn btn-dark" data-rfq-open data-product={p.name}>Enquire about this model <span>↗</span></button></div>
+    {p.description && <p class="product-description">{p.description}</p>}
+    {p.colors.length > 0 && <div class="product-colors"><span>Available colors</span><div>{p.colors.map((item, index) => <button type="button" data-color-index={index} aria-pressed="false" aria-label={`Select ${item.name}`}><span class="color-swatch" style={`--swatch:${item.swatch}`}></span><span>{item.name}</span></button>)}</div><span data-selected-color aria-live="polite"></span></div>}
+    {p.highlights.length > 0 && <dl class="product-highlights">{p.highlights.map(row => <div><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>}
+  </section>
+  {p.detailImages.length > 0 && <section class="product-details-strip" aria-label="Product details">{p.detailImages.map(item => <img src={item.src} alt={item.alt} width="600" height="600" loading="lazy" />)}</section>}
+  {p.groups.length > 0 && <section class="container product-specifications" id="specifications"><div class="product-spec-visual"><div class="eyebrow">BUILT INTO EVERY DETAIL</div><h2>Specifications.</h2>{p.specificationImage && <img src={p.specificationImage.src} alt={p.specificationImage.alt} width="900" height="1000" loading="lazy" />}</div><div class="product-spec-groups">{p.groups.map((group, index) => <details open={index === 0}><summary>{group.title}<span aria-hidden="true">+</span></summary><dl>{group.rows.map(row => <div><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></details>)}</div></section>}
+  {p.features.length > 0 && <section class="product-features" aria-label="Product features">{p.features.map((item, index) => <div class:list={['product-feature', { 'is-reversed': index % 2 === 1 }]}><img src={item.image.src} alt={item.image.alt} width="1200" height="900" loading="lazy" /><div class="product-feature-copy"><span class="product-feature-number">{String(index + 1).padStart(2, '0')} / DETAILS THAT MATTER</span><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}</div></div>)}</section>}
+  {p.videoUrl && <section class="container product-video"><div class="eyebrow">A CLOSER LOOK</div><h2>See {p.name} in motion.</h2><video controls playsinline preload="none" poster={p.videoPoster?.src} aria-label={`${p.name} product video`} src={p.videoUrl}>Your browser does not support video. <a href={p.videoUrl}>Download the video</a></video></section>}
+  <section class="product-cta"><div class="container"><div><div class="eyebrow">LET’S TALK MOBILITY</div><h2>Your next move starts here.</h2><p>Discuss model configurations, your market and order requirements.</p></div><button class="btn btn-accent" data-rfq-open data-product={p.name}>Request for a Quote <span>↗</span></button></div></section>
+  <script type="application/json" data-product-gallery set:html={JSON.stringify({ gallery: p.gallery, colors: p.colors }).replace(/</g, '\\u003c')} />
+</article>
+<script>
+  import { initProductGallery } from '../scripts/product-gallery.mjs';
+  document.querySelectorAll('[data-product-detail]').forEach(initProductGallery);
+</script>
