@@ -1,0 +1,84 @@
+// 鼠标悬停作为桌面端主交互，触屏与键盘保留独立操作入口。
+export function initProductsMenu(root = document) {
+  const trigger = root.querySelector('[data-products-toggle]');
+  const menu = root.querySelector('#products-mega');
+  if (!trigger || !menu) return;
+
+  const tabs = [...menu.querySelectorAll('[data-mega-tab]')];
+  const panels = [...menu.querySelectorAll('[data-mega-panel]')];
+  const hoverEnabled = () => root.defaultView.matchMedia('(min-width: 681px) and (any-hover: hover)').matches;
+  let closeTimer;
+
+  function cancelClose() {
+    clearTimeout(closeTimer);
+  }
+
+  function setOpen(open) {
+    cancelClose();
+    menu.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+  }
+
+  function contains(target) {
+    return target && (trigger.contains(target) || menu.contains(target));
+  }
+
+  function activateTab(tab) {
+    tabs.forEach(item => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    panels.forEach(panel => {
+      const active = panel.dataset.megaPanel === tab.dataset.megaTab;
+      panel.hidden = !active;
+      panel.classList.toggle('active', active);
+    });
+  }
+
+  [trigger, menu].forEach(element => {
+    element.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && hoverEnabled()) setOpen(true);
+    });
+    element.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse' || !hoverEnabled()) return;
+      cancelClose();
+      // 跨过导航与面板之间的间隙时，留出移动时间，进入面板后取消关闭。
+      closeTimer = setTimeout(() => setOpen(false), 180);
+    });
+    element.addEventListener('focusout', event => {
+      if (!contains(event.relatedTarget)) setOpen(false);
+    });
+  });
+
+  trigger.addEventListener('click', event => {
+    // 桌面鼠标点击不反向关闭刚由 hover 展开的菜单。
+    const mouseClick = hoverEnabled() && event.detail > 0 && event.pointerType !== 'touch';
+    setOpen(mouseClick || menu.hidden);
+  });
+  trigger.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    setOpen(true);
+    tabs[0]?.focus();
+  });
+
+  tabs.forEach(tab => {
+    tab.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && hoverEnabled()) activateTab(tab);
+    });
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('focus', () => activateTab(tab));
+  });
+
+  root.addEventListener('click', event => {
+    if (!contains(event.target)) setOpen(false);
+  });
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      const restoreFocus = contains(root.activeElement);
+      setOpen(false);
+      if (restoreFocus) trigger.focus();
+    }
+  });
+}

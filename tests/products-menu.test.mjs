@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initProductsMenu } from '../src/scripts/products-menu.mjs';
+
+// 只模拟菜单使用到的 DOM 接口，测试真实初始化函数注册的事件行为。
+function fixture(hover = true) {
+  const root = { activeElement: null };
+  function element(dataset = {}) {
+    const listeners = new Map();
+    const attributes = new Map();
+    const classes = new Set();
+    const node = {
+      dataset, hidden: false, children: [],
+      classList: {
+        toggle(name, active) { if (active) classes.add(name); else classes.delete(name); },
+        contains: name => classes.has(name),
+      },
+      setAttribute: (name, value) => attributes.set(name, value),
+      getAttribute: name => attributes.get(name),
+      addEventListener(name, callback) {
+        if (!listeners.has(name)) listeners.set(name, []);
+        listeners.get(name).push(callback);
+      },
+      emit(name, data = {}) {
+        const event = { target: node, preventDefault() {}, ...data };
+        for (const callback of listeners.get(name) ?? []) callback(event);
+      },
+      contains: target => target === node || node.children.some(child => child.contains(target)),
+      focus() { root.activeElement = node; node.emit('focus'); },
+    };
+    return node;
+  }
+  Object.assign(root, element());
+  const trigger = element();
+  const menu = element();
+  const tabs = ['bikes', 'scooters', 'motorcycles'].map(megaTab => element({ megaTab }));
+  const panels = tabs.map(tab => element({ megaPanel: tab.dataset.megaTab }));
+  menu.hidden = true;
+  menu.children = [...tabs, ...panels];
+  menu.querySelectorAll = selector => selector === '[data-mega-tab]' ? tabs : panels;
+  root.querySelector = selector => selector === '[data-products-toggle]' ? trigger : menu;
+  root.defaultView = { matchMedia: () => ({ matches: hover }) };
+  initProductsMenu(root);
+  return { root, trigger, menu, tabs, panels, outside: element() };
+}
+
+test('鼠标悬停入口直接展开，点击不会反向关闭', () => {
+  const { trigger, menu } = fixture();
+  trigger.emit('pointerenter', { pointerType: 'mouse' });
+  assert.equal(menu.hidden, false);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  trigger.emit('click', { pointerType: 'mouse', detail: 1 });
+  assert.equal(menu.hidden, false);
+});
+
+test('悬停分类无需点击即可切换，并同步选中状态', () => {
+  const { tabs, panels } = fixture();
+  tabs[1].emit('pointerenter', { pointerType: 'mouse' });
+  assert.deepEqual(panels.map(panel => panel.hidden), [true, false, true]);
+  assert.deepEqual(tabs.map(tab => tab.getAttribute('aria-selected')), ['false', 'true', 'false']);
+  assert.equal(tabs[1].classList.contains('active'), true);
+});
+
+test('鼠标从入口移动至面板不闪退，离开面板延迟收起', async () => {
+  const { trigger, menu } = fixture();
+  const mouse = { pointerType: 'mouse' };
+  trigger.emit('pointerenter', mouse);
+  trigger.emit('pointerleave', mouse);
+  assert.equal(menu.hidden, false);
+  menu.emit('pointerenter', mouse);
+  await new Promise(resolve => setTimeout(resolve, 220));
+  assert.equal(menu.hidden, false);
+  menu.emit('pointerleave', mouse);
+  await new Promise(resolve => setTimeout(resolve, 220));
+  assert.equal(menu.hidden, true);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+});
+
+test('触屏不通过 pointerenter 展开，仍可点击开关和切换', () => {
+  const { trigger, menu, tabs, panels } = fixture(false);
+  trigger.emit('pointerenter', { pointerType: 'touch' });
+  assert.equal(menu.hidden, true);
+  trigger.emit('click', { pointerType: 'touch', detail: 1 });
+  assert.equal(menu.hidden, false);
+  tabs[2].emit('click');
+  assert.deepEqual(panels.map(panel => panel.hidden), [true, true, false]);
+  trigger.emit('click', { pointerType: 'touch', detail: 1 });
+  assert.equal(menu.hidden, true);
+});
+
+test('混合输入设备的触摸事件不会误触发 hover', () => {
+  const { trigger, menu, tabs, panels } = fixture();
+  trigger.emit('pointerenter', { pointerType: 'touch' });
+  assert.equal(menu.hidden, true);
+  trigger.emit('click', { pointerType: 'touch', detail: 1 });
+  tabs[1].emit('click');
+  tabs[2].emit('pointerenter', { pointerType: 'touch' });
+  assert.equal(panels[1].hidden, false);
+  trigger.emit('click', { pointerType: 'touch', detail: 1 });
+  assert.equal(menu.hidden, true);
+});
+
+test('键盘进入分类并随焦点切换，Escape 关闭并恢复焦点', () => {
+  const { root, trigger, menu, tabs, panels } = fixture();
+  trigger.emit('keydown', { key: 'ArrowDown' });
+  assert.equal(menu.hidden, false);
+  assert.equal(root.activeElement, tabs[0]);
+  tabs[2].focus();
+  assert.equal(panels[2].hidden, false);
+  root.emit('keydown', { key: 'Escape' });
+  assert.equal(menu.hidden, true);
+  assert.equal(root.activeElement, trigger);
+  trigger.emit('click', { detail: 0 });
+  assert.equal(menu.hidden, false);
+  trigger.emit('click', { detail: 0 });
+  assert.equal(menu.hidden, true);
+});
+
+test('焦点在入口与面板间移动保持展开，移出或点击外部关闭', () => {
+  const { root, trigger, menu, tabs, outside } = fixture();
+  trigger.emit('pointerenter', { pointerType: 'mouse' });
+  trigger.emit('focusout', { relatedTarget: tabs[0] });
+  assert.equal(menu.hidden, false);
+  menu.emit('focusout', { relatedTarget: outside });
+  assert.equal(menu.hidden, true);
+  trigger.emit('pointerenter', { pointerType: 'mouse' });
+  root.emit('click', { target: tabs[0] });
+  assert.equal(menu.hidden, false);
+  root.emit('click', { target: outside });
+  assert.equal(menu.hidden, true);
+});
