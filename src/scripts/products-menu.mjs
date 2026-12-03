@@ -6,6 +6,8 @@ export function initProductsMenu(root = document) {
 
   const tabs = [...menu.querySelectorAll('[data-mega-tab]')];
   const panels = [...menu.querySelectorAll('[data-mega-panel]')];
+  const subtabs = [...menu.querySelectorAll('[data-mega-subtab]')];
+  const subpanels = [...menu.querySelectorAll('[data-mega-subpanel]')];
   const hoverEnabled = () => root.defaultView.matchMedia('(min-width: 681px) and (any-hover: hover)').matches;
   let closeTimer;
 
@@ -33,6 +35,17 @@ export function initProductsMenu(root = document) {
       const active = panel.dataset.megaPanel === tab.dataset.megaTab;
       panel.hidden = !active;
       panel.classList.toggle('active', active);
+    });
+  }
+
+  function activateSubtab(tab) {
+    subtabs.filter(item => item.dataset.megaCategory === tab.dataset.megaCategory).forEach(item => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    subpanels.filter(panel => panel.dataset.megaCategory === tab.dataset.megaCategory).forEach(panel => {
+      panel.hidden = panel.dataset.megaSubpanel !== tab.dataset.megaSubtab;
     });
   }
 
@@ -69,6 +82,14 @@ export function initProductsMenu(root = document) {
     });
     tab.addEventListener('click', () => activateTab(tab));
     tab.addEventListener('focus', () => activateTab(tab));
+  });
+
+  subtabs.forEach(tab => {
+    tab.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && hoverEnabled()) activateSubtab(tab);
+    });
+    tab.addEventListener('click', () => activateSubtab(tab));
+    tab.addEventListener('focus', () => activateSubtab(tab));
   });
 
   root.addEventListener('click', event => {

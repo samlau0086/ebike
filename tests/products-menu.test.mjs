@@ -35,14 +35,36 @@ function fixture(hover = true) {
   const menu = element();
   const tabs = ['bikes', 'scooters', 'motorcycles'].map(megaTab => element({ megaTab }));
   const panels = tabs.map(tab => element({ megaPanel: tab.dataset.megaTab }));
+  const subtabs = ['0-0', '0-1', '1-0'].map(megaSubtab => element({ megaSubtab, megaCategory: megaSubtab[0] }));
+  const subpanels = subtabs.map(tab => element({ megaSubpanel: tab.dataset.megaSubtab, megaCategory: tab.dataset.megaCategory }));
+  subpanels[1].hidden = true;
   menu.hidden = true;
-  menu.children = [...tabs, ...panels];
-  menu.querySelectorAll = selector => selector === '[data-mega-tab]' ? tabs : panels;
+  menu.children = [...tabs, ...panels, ...subtabs, ...subpanels];
+  menu.querySelectorAll = selector => ({ '[data-mega-tab]': tabs, '[data-mega-panel]': panels, '[data-mega-subtab]': subtabs, '[data-mega-subpanel]': subpanels })[selector] ?? [];
   root.querySelector = selector => selector === '[data-products-toggle]' ? trigger : menu;
   root.defaultView = { matchMedia: () => ({ matches: hover }) };
   initProductsMenu(root);
-  return { root, trigger, menu, tabs, panels, outside: element() };
+  return { root, trigger, menu, tabs, panels, subtabs, subpanels, outside: element() };
 }
+
+test('Sub Tab 切换对应产品且不影响其他分类', () => {
+  const { subtabs, subpanels } = fixture();
+  subtabs[1].emit('pointerenter', { pointerType: 'mouse' });
+  assert.deepEqual(subpanels.map(panel => panel.hidden), [true, false, false]);
+  assert.equal(subtabs[1].getAttribute('aria-selected'), 'true');
+  subtabs[0].focus();
+  assert.deepEqual(subpanels.map(panel => panel.hidden), [false, true, false]);
+  subtabs[1].emit('click');
+  assert.deepEqual(subpanels.map(panel => panel.hidden), [true, false, false]);
+});
+
+test('触屏通过点击切换 Sub Tab', () => {
+  const { subtabs, subpanels } = fixture(false);
+  subtabs[1].emit('pointerenter', { pointerType: 'touch' });
+  assert.equal(subpanels[1].hidden, true);
+  subtabs[1].emit('click');
+  assert.deepEqual(subpanels.map(panel => panel.hidden), [true, false, false]);
+});
 
 test('鼠标悬停入口直接展开，点击不会反向关闭', () => {
   const { trigger, menu } = fixture();

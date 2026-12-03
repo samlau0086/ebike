@@ -14,9 +14,9 @@
 - `tests/`：Node.js 原生搜索回归测试。
 - `public/`：静态资源。
 
-导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为对应分类下的产品卡片；分类和产品均沿用菜单名称与链接。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
+导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为分类下的 Sub Tab，四级菜单作为对应 Sub Tab 下的产品卡片。Sub Tab 用于切换而不跳转，其链接可在 WordPress 中设为 `#`；产品沿用菜单名称与链接。每个分类默认显示第一个 Sub Tab，切换分类时保留各自的选择；空分类或空 Sub Tab 不显示产品卡片。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
 
-Mega Menu 桌面端支持鼠标悬停展开与切换分类，触屏支持点击；键盘可用 Enter/Space 操作入口与分类、方向键 ↓ 进入分类、Escape 关闭。卡片仅显示菜单项名称和链接，不自动读取产品图片或描述；三级以下菜单不会在 Mega Menu 内显示。
+Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab，触屏支持点击；键盘可用 Enter/Space 操作入口与标签、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片仅显示菜单项名称和链接，不自动读取产品图片或描述；四级以下菜单不会在 Mega Menu 内显示。
 
 ## WordPress 菜单配置
 

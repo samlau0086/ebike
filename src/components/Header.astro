@@ -24,7 +24,12 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
       </div>
       <div class="products-mega-content">
         {productsMenu.children.map((category, index) => <div class:list={['mega-panel', { active: index === 0 }]} id={`mega-panel-${index}`} data-mega-panel={String(index)} role="tabpanel" aria-labelledby={`mega-tab-${index}`} hidden={index !== 0}>
-          <div class="mega-group"><h3><a href={category.href} target={category.target === '_blank' ? '_blank' : undefined} rel={category.target === '_blank' ? 'noopener noreferrer' : undefined}>{category.label} ↗</a></h3><div class="mega-cards">{category.children.map(product => <a class="mega-card mega-card-menu" href={product.href} target={product.target === '_blank' ? '_blank' : undefined} rel={product.target === '_blank' ? 'noopener noreferrer' : undefined}><div><strong>{product.label}</strong><em>{zh ? '了解更多' : 'Explore'} ↗</em></div></a>)}</div></div>
+          <div class="mega-group">
+            <div class="mega-subtabs" role="tablist" aria-label={category.label} aria-orientation="vertical">
+              {category.children.map((subtab, subIndex) => <button class:list={['mega-subtab', { active: subIndex === 0 }]} id={`mega-subtab-${index}-${subIndex}`} data-mega-subtab={`${index}-${subIndex}`} data-mega-category={String(index)} role="tab" aria-selected={subIndex === 0} aria-controls={`mega-subpanel-${index}-${subIndex}`}>{subtab.label}</button>)}
+            </div>
+            <div class="mega-subpanels">{category.children.map((subtab, subIndex) => <div id={`mega-subpanel-${index}-${subIndex}`} data-mega-subpanel={`${index}-${subIndex}`} data-mega-category={String(index)} role="tabpanel" aria-labelledby={`mega-subtab-${index}-${subIndex}`} hidden={subIndex !== 0}><div class="mega-cards">{subtab.children.map(product => <a class="mega-card mega-card-menu" href={product.href} target={product.target === '_blank' ? '_blank' : undefined} rel={product.target === '_blank' ? 'noopener noreferrer' : undefined}><div><strong>{product.label}</strong><em>{zh ? '了解更多' : 'Explore'} ↗</em></div></a>)}</div></div>)}</div>
+          </div>
         </div>)}
       </div>
     </div>

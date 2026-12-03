@@ -65,4 +65,5 @@
 .site-header nav{position:absolute;left:50%;transform:translateX(-50%);align-items:center;white-space:nowrap}
 .mega-panel{display:block;min-height:190px}
 .mega-group{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
+.mega-subtabs{display:flex;flex-direction:column;align-items:stretch;gap:4px}.mega-subtab{border:0;background:none;text-align:left;padding:8px 10px;font:600 16px 'DM Sans',sans-serif;color:var(--muted);cursor:pointer}.mega-subtab:hover,.mega-subtab.active{color:#268044;background:#f3f8ed}.mega-subtab:focus-visible{outline:2px solid #268044;outline-offset:2px}.mega-subpanels [hidden]{display:none}
 @media(max-width:680px){.site-header nav{position:absolute;left:0;transform:none;align-items:stretch;white-space:normal}.mega-group{grid-template-columns:1fr;gap:8px}.mega-group h3{margin:0}}
