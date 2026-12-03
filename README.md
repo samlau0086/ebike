@@ -14,6 +14,8 @@
 - `tests/`：Node.js 原生搜索回归测试。
 - `public/`：静态资源。
 
+Products 导航已提供响应式 Mega Menu：一级 Products 入口展开二级产品 Tab、三级产品系列及产品卡；Products 概览页同步提供分类 Tab、系列入口和全部产品卡片，桌面端与移动端均可使用。
+
 ## 页面路由
 
 - `/` — 英文首页
