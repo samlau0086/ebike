@@ -14,7 +14,7 @@ const { product } = Astro.props;
 ---
 <BaseLayout title={`${product.name} | Hanchi`} description={product.description || `${product.name} — explore product details and discuss your requirements with Hanchi.`}>
   <script slot="head" type="application/ld+json" set:html={productJsonLd(product)} />
-  <Header />
+  <Header transparent={product.transparentHeader} />
   <main><ProductDetail product={product} /></main>
   <Footer /><RFQModal />
 </BaseLayout>

@@ -4,6 +4,18 @@
     "title": "产品详情",
     "fields": [
       {
+        "key": "field_hanchi_transparent_header",
+        "label": "透明页头（Transparent Header）",
+        "name": "transparent_header",
+        "type": "true_false",
+        "instructions": "开启后顶部页头透明，向下滚动恢复正常背景；面包屑移至底部询价区块上方并居中。关闭时面包屑位于页头下方居中。",
+        "required": 0,
+        "default_value": 0,
+        "ui": 1,
+        "show_in_graphql": 1,
+        "graphql_field_name": "transparentHeader"
+      },
+      {
         "key": "field_hanchi_tagline",
         "label": "产品标语",
         "name": "tagline",
@@ -26,7 +38,7 @@
       },
       {
         "key": "field_hanchi_colors",
-        "label": "产品配色",
+        "label": "产品规格",
         "name": "colors",
         "type": "repeater",
         "required": 0,
@@ -37,8 +49,18 @@
         "min": 0,
         "sub_fields": [
           {
+            "key": "field_hanchi_option_specification_title",
+            "label": "规格标题",
+            "name": "specification_title",
+            "type": "text",
+            "required": 0,
+            "instructions": "替换前端 Available colors 标题；初始使用第一项标题，切换规格时使用所选项标题。留空显示 Available specifications。",
+            "show_in_graphql": 1,
+            "graphql_field_name": "specificationTitle"
+          },
+          {
             "key": "field_hanchi_name",
-            "label": "颜色名称",
+            "label": "规格名称",
             "name": "name",
             "type": "text",
             "required": 1,
@@ -50,7 +72,7 @@
             "label": "色值",
             "name": "swatch",
             "type": "color_picker",
-            "required": 1,
+            "required": 0,
             "show_in_graphql": 1,
             "graphql_field_name": "swatch",
             "enable_opacity": 0,
@@ -58,7 +80,7 @@
           },
           {
             "key": "field_hanchi_images",
-            "label": "该配色图片",
+            "label": "该规格图片",
             "name": "images",
             "type": "gallery",
             "required": 0,
@@ -74,6 +96,7 @@
       {
         "key": "field_hanchi_detail_images",
         "label": "细节图片带",
+        "instructions": "前端整个图片带最大宽度 1920px、最大高度 380px，单排等宽裁切展示。",
         "name": "detail_images",
         "type": "gallery",
         "required": 0,
@@ -183,6 +206,24 @@
             "required": 1,
             "show_in_graphql": 1,
             "graphql_field_name": "title"
+          },
+          {
+            "key": "field_hanchi_feature_direction",
+            "label": "图文方向",
+            "name": "direction",
+            "type": "select",
+            "required": 0,
+            "choices": {
+              "image_left": "图左文右",
+              "image_right": "图右文左"
+            },
+            "default_value": "",
+            "allow_null": 1,
+            "multiple": 0,
+            "return_format": "value",
+            "instructions": "留空时按顺序左右交错。移动端统一图上文下。",
+            "show_in_graphql": 1,
+            "graphql_field_name": "direction"
           },
           {
             "key": "field_hanchi_description",

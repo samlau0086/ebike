@@ -1,0 +1,6 @@
+---
+const { name, bottom = false } = Astro.props;
+---
+<nav class:list={['container', 'product-breadcrumb', { 'product-breadcrumb-bottom': bottom }]} aria-label="Breadcrumb">
+  <a href="/">Home</a><span aria-hidden="true">/</span><a href="/products/">Products</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+</nav>

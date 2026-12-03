@@ -1,7 +1,7 @@
 ---
 import MenuItem from './MenuItem.astro';
 import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', transparent = false } = Astro.props;
 const zh = lang === 'zh';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 const nav = await getPrimaryMenu(endpoint, lang);
@@ -9,7 +9,7 @@ const productsMenu = nav.find(item => mapMenuUrl(item.url, endpoint) === '/produ
 const searchPath = zh ? '/zh/search/' : '/search/';
 const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'] : ['Electric Bicycles', 'Electric Two-Wheelers', 'Motorcycles', 'OEM'];
 ---
-<header class="site-header">
+<header class:list={['site-header', { 'site-header-transparent': transparent }]} data-transparent-header={transparent ? '' : undefined}>
   <a class="brand" href={zh ? '/zh/' : '/'} aria-label="Hanchi home"><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a>
   <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
   <nav data-nav>
@@ -47,7 +47,9 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
   </div>
 </section>
 <script>
+  import { initHeaderScroll } from '../scripts/header-scroll.mjs';
   import { initProductsMenu } from '../scripts/products-menu.mjs';
+  initHeaderScroll();
   initProductsMenu();
   const toggle = document.querySelector<HTMLButtonElement>('[data-search-toggle]');
   const panel = document.querySelector<HTMLElement>('#site-search');

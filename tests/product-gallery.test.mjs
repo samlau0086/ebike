@@ -18,17 +18,17 @@ function fixture(empty = false) {
     };
   }
   const image = empty ? null : element();
-  const thumbs = element(), previous = element(), next = element(), gallery = element(), selected = element();
+  const thumbs = element(), previous = element(), next = element(), gallery = element(), selected = element(), title = element();
   const colors = [element({ colorIndex: '0' }), element({ colorIndex: '1' })];
   const data = { gallery: empty ? [] : [{ src: 'main', alt: 'Main' }, { src: 'side', alt: 'Side' }], colors: [
-    { name: 'Green', images: empty ? [] : [{ src: 'green', alt: 'Green' }] }, { name: 'White', images: [] },
+    { specificationTitle: 'Battery options', name: 'Green', images: empty ? [] : [{ src: 'green', alt: 'Green' }] }, { name: 'White', images: [] },
   ] };
   thumbs.children = data.gallery.map((_, i) => element({ imageIndex: String(i) }));
-  const root = { querySelector: selector => ({ '[data-product-gallery]': { textContent: JSON.stringify(data) }, '[data-main-image]': image, '[data-thumbnails]': thumbs, '[data-gallery-prev]': previous, '[data-gallery-next]': next, '.product-gallery': gallery, '[data-selected-color]': selected })[selector], querySelectorAll: () => colors };
+  const root = { querySelector: selector => ({ '[data-product-gallery]': { textContent: JSON.stringify(data) }, '[data-main-image]': image, '[data-thumbnails]': thumbs, '[data-gallery-prev]': previous, '[data-gallery-next]': next, '.product-gallery': gallery, '[data-selected-color]': selected, '[data-specification-title]': title })[selector], querySelectorAll: () => colors };
   const originalDocument = globalThis.document;
   globalThis.document = { createElement: () => element() };
   initProductGallery(root);
-  return { image, thumbs, previous, next, gallery, colors, selected, restore() { globalThis.document = originalDocument; } };
+  return { image, thumbs, previous, next, gallery, colors, selected, title, restore() { globalThis.document = originalDocument; } };
 }
 
 test('缩略图、循环箭头与左右方向键同步选中图像', () => {
@@ -54,9 +54,11 @@ test('切换配色重建缩略图、更新名称并支持无配色图时回退',
     f.colors[0].emit('click');
     assert.equal(f.image.src, 'green');
     assert.equal(f.selected.textContent, 'Green');
+    assert.equal(f.title.textContent, 'Battery options');
     assert.equal(f.thumbs.children.length, 1);
     assert.equal(f.next.hidden, true);
     f.colors[1].emit('click');
+    assert.equal(f.title.textContent, 'Available specifications');
     assert.equal(f.image.src, 'main');
     assert.equal(f.next.hidden, false);
     assert.equal(f.thumbs.children.length, 2);

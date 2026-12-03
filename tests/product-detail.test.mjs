@@ -7,10 +7,36 @@ const media = name => ({ sourceUrl: `https://example.com/${name}.webp`, altText:
 const base = (slug = 'model-a') => ({ slug, name: 'Model A', image: media('main'), galleryImages: { nodes: [media('main'), media('side')] } });
 const response = (nodes, hasNextPage = false, endCursor = null) => ({ ok: true, json: async () => ({ data: { products: { nodes, pageInfo: { hasNextPage, endCursor } } } }) });
 
+test('透明页头默认关闭且仅接受真实布尔值', () => {
+  assert.equal(normalizeProduct(base()).transparentHeader, false);
+  for (const value of [true, false, null, 'true', 'false', 1, 0]) {
+    assert.equal(normalizeProduct({ ...base(), hanchiProductDetail: { transparentHeader: value } }).transparentHeader, value === true);
+  }
+  assert.ok(productsQuery().includes('transparentHeader'));
+  assert.ok(!productsQuery(true, false).includes('transparentHeader'));
+  assert.ok(productsQuery(true, false).includes('tagline'));
+});
+
+test('仅新开关缺失时重试保留旧 ACF 内容，后续分页沿用兼容查询', async () => {
+  const calls = [], warnings = [];
+  const missing = { message: 'Cannot query field "transparentHeader" on type "HanchiProductDetail".' };
+  const products = await fetchProducts('x', async (_, options) => {
+    calls.push(JSON.parse(options.body));
+    if (calls.length === 1) return { ok: true, json: async () => ({ errors: [missing] }) };
+    return response([{ ...base(calls.length === 2 ? 'a' : 'b'), hanchiProductDetail: { tagline: 'Keep existing content' } }], calls.length === 2, 'next');
+  }, message => warnings.push(message));
+  assert.equal(calls.length, 3);
+  assert.equal(warnings.length, 1);
+  assert.equal(calls[2].variables.after, 'next');
+  assert.ok(calls.slice(1).every(call => !call.query.includes('transparentHeader') && call.query.includes('tagline')));
+  assert.ok(products.every(p => p.tagline === 'Keep existing content' && p.transparentHeader === false));
+  await assert.rejects(fetchProducts('x', async () => ({ ok: true, json: async () => ({ errors: [missing, { message: 'Permission denied' }] }) })), /GraphQL 查询失败/);
+});
+
 test('产品数据清理、图集去重、核心参数上限与可选模块', () => {
   const p = normalizeProduct({ ...base(), shortDescription: '<p>Real &amp; verified</p>', hanchiProductDetail: {
     tagline: ' Everyday mobility ', heroBackground: '#112233',
-    colors: [{ name: 'Green', swatch: '#123456', images: { nodes: [media('green')] } }, { name: 'Invalid', swatch: 'red' }],
+    colors: [{ name: 'Green', swatch: '#123456', images: { nodes: [media('green')] } }, { name: '', swatch: 'red' }],
     detailImages: { nodes: Array.from({ length: 8 }, (_, i) => media(`detail-${i}`)) },
     specificationGroups: [{ title: 'Powertrain', rows: Array.from({ length: 6 }, (_, i) => ({ label: `Parameter ${i}`, value: `${i} unit`, highlight: true })) }, { title: '', rows: [{ label: 'x', value: 'y' }] }],
     features: [{ title: 'Design', description: '<b>Durable</b>', image: { node: media('feature') } }, { title: 'No image' }],
@@ -117,5 +143,65 @@ test('ACF 导入定义拥有唯一 key、正确媒体类型与查询映射', () 
   assert.deepEqual(group.graphql_types, ['SimpleProduct', 'VariableProduct', 'ExternalProduct', 'GroupProduct']);
   assert.equal(group.location[0][0].value, 'product');
   assert.equal(fields.find(f => f.name === 'detail_images').max, 5);
-  assert.equal(fields.find(f => f.name === 'swatch').required, 1);
+  assert.equal(fields.find(f => f.name === 'swatch').required, 0);
+  assert.equal(fields.find(f => f.name === 'colors').label, '产品规格');
+  const title = fields.find(f => f.name === 'specification_title');
+  assert.equal(title.label, '规格标题');
+  assert.equal(title.graphql_field_name, 'specificationTitle');
+  const direction = fields.find(f => f.name === 'direction');
+  assert.deepEqual(direction.choices, { image_left: '图左文右', image_right: '图右文左' });
+  assert.equal(direction.return_format, 'value');
+  const transparent = fields.find(f => f.name === 'transparent_header');
+  assert.equal(transparent.type, 'true_false');
+  assert.equal(transparent.default_value, 0);
+  assert.equal(transparent.ui, 1);
+  assert.equal(transparent.graphql_field_name, 'transparentHeader');
+});
+
+test('规格标题按纯文本清理，规格无色值仍保留并回退默认标题', () => {
+  const p = normalizeProduct({ ...base(), hanchiProductDetail: { colors: [
+    { specificationTitle: '<b>Battery options</b>', name: '72 V / 32 Ah' },
+    { specificationTitle: ' ', name: 'Standard', swatch: 'url(bad)' },
+  ] } });
+  assert.equal(p.colors.length, 2);
+  assert.equal(p.colors[0].specificationTitle, 'Battery options');
+  assert.equal(p.colors[1].specificationTitle, 'Available specifications');
+  assert.ok(p.colors.every(item => item.swatch === ''));
+});
+
+test('卖点方向显式设置优先，空值和非法值按可见项顺序交错', () => {
+  const feature = direction => ({ title: 'Feature', image: media('feature'), direction });
+  const p = normalizeProduct({ ...base(), hanchiProductDetail: { features: [
+    feature('image_right'), feature('image_left'), { title: 'No image' }, feature(null), feature('invalid'),
+  ] } });
+  assert.deepEqual(p.features.map(item => item.direction), ['image_right', 'image_left', 'image_left', 'image_right']);
+});
+
+test('新子字段缺失时独立兼容重试，保留已有字段与分页状态', async () => {
+  const calls = [], warnings = [];
+  const missing = field => ({ message: `Cannot query field "${field}" on type "HanchiProductDetail_${field === 'direction' ? 'Features' : 'Colors'}".` });
+  const products = await fetchProducts('x', async (_, options) => {
+    calls.push(JSON.parse(options.body));
+    if (calls.length === 1) return { ok: true, json: async () => ({ errors: [missing('specificationTitle'), missing('direction'), { message: 'Cannot query field "transparentHeader" on type "HanchiProductDetail".' }] }) };
+    return response([{ ...base(calls.length === 2 ? 'a' : 'b'), hanchiProductDetail: { tagline: 'Keep', colors: [{ name: 'Standard' }] } }], calls.length === 2, 'next');
+  }, message => warnings.push(message));
+  assert.equal(calls.length, 3);
+  assert.equal(warnings.length, 1);
+  assert.equal(calls[2].variables.after, 'next');
+  assert.ok(calls.slice(1).every(call => !/specificationTitle|direction|transparentHeader/.test(call.query) && call.query.includes('tagline')));
+  assert.ok(products.every(p => p.tagline === 'Keep' && p.colors[0].specificationTitle === 'Available specifications'));
+  for (const errors of [[missing('direction'), { message: 'Permission denied' }], [{ message: 'Cannot query field "direction" on type "OtherType".' }]]) {
+    await assert.rejects(fetchProducts('x', async () => ({ ok: true, json: async () => ({ errors }) })), /GraphQL 查询失败/);
+  }
+});
+
+test('细节图片带限制整个区块尺寸，不在移动端换行；模板使用配置标题和方向', () => {
+  const css = readFileSync(new URL('../src/styles/product-detail.css', import.meta.url), 'utf8');
+  assert.match(css, /\.product-details-strip\{[^}]*max-width:1920px;[^}]*max-height:380px;/);
+  assert.match(css, /\.product-details-strip\{[^}]*gap:10px;/);
+  assert.doesNotMatch(css, /\.product-details-strip\{[^}]*flex-wrap:wrap/);
+  const template = readFileSync(new URL('../src/components/ProductDetail.astro', import.meta.url), 'utf8');
+  assert.ok(template.includes('p.colors[0].specificationTitle'));
+  assert.ok(template.includes("item.direction === 'image_right'"));
+  assert.ok(!template.includes('Available colors'));
 });
