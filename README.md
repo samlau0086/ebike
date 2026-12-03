@@ -4,7 +4,7 @@
 
 ## 技术栈与目录
 
-使用 Astro 7、Astro 组件、JavaScript/TypeScript 和原生 CSS，采用 npm 管理依赖，构建为静态站点；未接入后端、数据库、CMS 或身份认证。
+使用 Astro 7、Astro 组件、JavaScript/TypeScript 和原生 CSS，采用 npm 管理依赖，构建为静态站点；导航在构建时读取 WordPress 的 WPGraphQL，其他页面内容仍为本地静态内容，未接入身份认证。
 
 - `src/pages/`：英文及 `zh/` 中文页面。
 - `src/components/`：导航、搜索结果、页脚及询价弹窗。
@@ -14,9 +14,24 @@
 - `tests/`：Node.js 原生搜索回归测试。
 - `public/`：静态资源。
 
-Products 导航已提供响应式 Mega Menu：一级 Products 入口展开二级产品 Tab、三级产品系列及产品卡；Products 概览页同步提供分类 Tab、系列入口和全部产品卡片，桌面端与移动端均可使用。
+导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为对应分类下的产品卡片；分类和产品均沿用菜单名称与链接。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
 
-桌面端鼠标悬停 Products 即展开 Mega Menu，悬停面板内的分类 Tab 即切换内容；移出入口与面板后延迟 180ms 收起，避免跨越间隙时闪退。触屏保留点击展开与切换。键盘可通过 Enter/Space 开关入口、方向键 ↓ 进入分类，Tab 聚焦分类时同步切换内容，Escape 关闭面板。
+Mega Menu 桌面端支持鼠标悬停展开与切换分类，触屏支持点击；键盘可用 Enter/Space 操作入口与分类、方向键 ↓ 进入分类、Escape 关闭。卡片仅显示菜单项名称和链接，不自动读取产品图片或描述；三级以下菜单不会在 Mega Menu 内显示。
+
+## WordPress 菜单配置
+
+在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
+
+后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。当前前端没有 WooCommerce 的 `/product/` 和 `/product-category/` 动态路由：若菜单使用这些路径，点击会出现 404，需后续实现相应页面或在后台改用已存在的前端链接。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，访客浏览时不需要访问 WordPress。
+
+本地 Local 自签名证书需要由操作系统信任。当前 Node.js 22.23.4 环境可在 PowerShell 使用系统证书运行，例如：
+
+```powershell
+$env:NODE_OPTIONS='--use-system-ca'
+npm run build
+```
+
+开发服务器同样可在设置该变量后运行 `npm run dev`。其他 Node.js 版本或构建环境请使用其支持的可信 CA 配置，不要关闭 TLS 校验。
 
 ## 页面路由
 
@@ -48,7 +63,7 @@ npm run build
 npm run preview
 ```
 
-构建产物位于 `dist/`，可部署到静态网站托管服务。当前搜索无需新增环境变量或第三方服务。
+构建产物位于 `dist/`，可部署到静态网站托管服务。搜索无需第三方服务；菜单构建依赖上述 WordPress GraphQL 配置。
 
 ## 站内搜索
 
@@ -67,7 +82,7 @@ npm test
 npm run build
 ```
 
-`npm test` 使用 Node.js 原生测试运行器，覆盖搜索匹配与索引链接，以及 Mega Menu 的悬停展开、分类切换、延迟关闭、触屏点击和键盘交互。菜单测试使用轻量 DOM 替身，不代替真实浏览器验收。页面改动还应检查桌面与移动布局、面板开关、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
+`npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理，以及 Mega Menu 的悬停、触屏和键盘交互。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
 
 ## Git 版本管理
 

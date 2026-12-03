@@ -1,46 +1,34 @@
 ---
+import MenuItem from './MenuItem.astro';
+import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
 const { lang = 'en' } = Astro.props;
 const zh = lang === 'zh';
+const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
+const nav = await getPrimaryMenu(endpoint, lang);
+const productsMenu = nav.find(item => mapMenuUrl(item.url, endpoint) === '/products/' && item.children.length > 0);
 const searchPath = zh ? '/zh/search/' : '/search/';
 const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'] : ['Electric Bicycles', 'Electric Two-Wheelers', 'Motorcycles', 'OEM'];
-const nav = zh ? [{t:'首页',u:'/zh/'},{t:'定制能力',u:'/zh/oem-odm/'},{t:'关于我们',u:'/zh/about/'},{t:'联系',u:'/zh/contact/'}] : [{t:'Home',u:'/'},{t:'OEM & ODM',u:'/oem-odm/'},{t:'About Us',u:'/about/'},{t:'Contact',u:'/contact/'}];
-const productMenu = zh ? {
-  label: '产品', href: '/zh/products/', tabs: [
-    {label:'电动自行车', key:'bikes', groups:[{label:'通勤系列', items:[{name:'城市通勤车', desc:'轻便高效的城市出行方案', href:'/zh/products/#bikes'}]}]},
-    {label:'电动车', key:'scooters', groups:[{label:'电动两轮车', items:[{name:'电动两轮车', desc:'面向海外市场的整车产品', href:'/zh/products/#scooters'}]}]},
-    {label:'摩托车', key:'motorcycles', groups:[{label:'摩托车系列', items:[{name:'摩托车', desc:'适合经销商与批量采购商', href:'/zh/products/#motorcycles'}]}]}
-  ], all: '全部产品'
-} : {
-  label: 'Products', href: '/products/', tabs: [
-    {label:'Electric Bicycles', key:'bikes', groups:[{label:'Commuter Series', items:[{name:'Urban Commuter', desc:'Efficient, practical mobility for everyday routes.', href:'/products/electric-bicycles/'}]}]},
-    {label:'Electric Two-Wheelers', key:'scooters', groups:[{label:'Electric Two-Wheelers', items:[{name:'Electric Two-Wheeler', desc:'Manufactured mobility products for global markets.', href:'/products/electric-two-wheelers/'}]}]},
-    {label:'Motorcycles', key:'motorcycles', groups:[{label:'Motorcycle Series', items:[{name:'Motorcycles', desc:'Reliable products for distributors and bulk buyers.', href:'/products/motorcycles/'}]}]}
-  ], all: 'All Products'
-};
 ---
 <header class="site-header">
   <a class="brand" href={zh ? '/zh/' : '/'} aria-label="Hanchi home"><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a>
   <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
   <nav data-nav>
-    <div class="nav-product-item">
-      <button class="nav-product-trigger" data-products-toggle aria-expanded="false" aria-controls="products-mega">{productMenu.label}<svg class="nav-product-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    </div>
-    {nav.map(n => <a href={n.u}>{n.t}</a>)}
+    {nav.map(item => item === productsMenu ? <div class="nav-product-item"><button class="nav-product-trigger" data-products-toggle aria-expanded="false" aria-controls="products-mega">{item.label}<svg class="nav-product-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div> : <MenuItem item={item} />)}
   </nav>
   <div class="header-actions"><a class="lang-switch" href={zh ? '/' : '/zh/'}>{zh ? 'EN' : '中文'}</a><button class="search-toggle icon-button" data-search-toggle aria-label={zh ? '打开搜索' : 'Open search'} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
-  <div id="products-mega" class="products-mega" hidden>
+  {productsMenu && <div id="products-mega" class="products-mega" hidden>
     <div class="products-mega-inner">
-      <div class="products-mega-tabs" role="tablist" aria-label={productMenu.label}>
-        {productMenu.tabs.map((tab, index) => <button class:list={['mega-tab', { active: index === 0 }]} data-mega-tab={tab.key} role="tab" aria-selected={index === 0}>{tab.label}</button>)}
-        <a class="mega-all-link" href={productMenu.href}>{productMenu.all} <span aria-hidden="true">↗</span></a>
+      <div class="products-mega-tabs" role="tablist" aria-label={productsMenu.label}>
+        {productsMenu.children.map((category, index) => <button class:list={['mega-tab', { active: index === 0 }]} id={`mega-tab-${index}`} data-mega-tab={String(index)} role="tab" aria-selected={index === 0} aria-controls={`mega-panel-${index}`}>{category.label}</button>)}
+        <a class="mega-all-link" href={productsMenu.href}>{zh ? '全部产品' : 'All Products'} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="products-mega-content">
-        {productMenu.tabs.map((tab, index) => <div class:list={['mega-panel', { active: index === 0 }]} data-mega-panel={tab.key} role="tabpanel" hidden={index !== 0}>
-          {tab.groups.map(group => <div class="mega-group"><h3>{group.label}</h3><div class="mega-cards">{group.items.map(item => <a class="mega-card" href={item.href}><div class="mega-card-image" aria-hidden="true"></div><div><strong>{item.name}</strong><span>{item.desc}</span><em>Explore ↗</em></div></a>)}</div></div>)}
+        {productsMenu.children.map((category, index) => <div class:list={['mega-panel', { active: index === 0 }]} id={`mega-panel-${index}`} data-mega-panel={String(index)} role="tabpanel" aria-labelledby={`mega-tab-${index}`} hidden={index !== 0}>
+          <div class="mega-group"><h3><a href={category.href} target={category.target === '_blank' ? '_blank' : undefined} rel={category.target === '_blank' ? 'noopener noreferrer' : undefined}>{category.label} ↗</a></h3><div class="mega-cards">{category.children.map(product => <a class="mega-card mega-card-menu" href={product.href} target={product.target === '_blank' ? '_blank' : undefined} rel={product.target === '_blank' ? 'noopener noreferrer' : undefined}><div><strong>{product.label}</strong><em>{zh ? '了解更多' : 'Explore'} ↗</em></div></a>)}</div></div>
         </div>)}
       </div>
     </div>
-  </div>
+  </div>}
 </header>
 <section id="site-search" class="search-panel" aria-label={zh ? '站内搜索' : 'Site search'} hidden>
   <div class="search-panel-inner">
@@ -55,7 +43,6 @@ const productMenu = zh ? {
 </section>
 <script>
   import { initProductsMenu } from '../scripts/products-menu.mjs';
-
   initProductsMenu();
   const toggle = document.querySelector<HTMLButtonElement>('[data-search-toggle]');
   const panel = document.querySelector<HTMLElement>('#site-search');

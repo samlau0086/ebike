@@ -1,0 +1,80 @@
+const query = `query PrimaryMenu($after: String) {
+  menu(id: "PRIMARY", idType: LOCATION) {
+    menuItems(first: 100, after: $after) {
+      nodes { id parentId label url target }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+const translations = {
+  '/': '首页', '/products/': '产品', '/oem-odm/': '定制能力',
+  '/about/': '关于我们', '/contact/': '联系',
+};
+const zhRoutes = new Set(Object.keys(translations));
+
+export function mapMenuUrl(value, endpoint, lang = 'en') {
+  const backend = new URL(endpoint);
+  const url = new URL(value, backend);
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`不支持的菜单链接协议：${url.protocol}`);
+  if (url.origin !== backend.origin) return url.href;
+  const path = url.pathname === '/' ? '/' : `${url.pathname.replace(/\/+$/, '')}/`;
+  const localized = lang === 'zh' && zhRoutes.has(path) ? `/zh${path}` : path;
+  return `${localized}${url.search}${url.hash}`;
+}
+
+export function buildMenuTree(nodes, endpoint, lang = 'en') {
+  const items = new Map();
+  for (const node of nodes) {
+    if (!node.id || !node.label || !node.url || items.has(node.id)) throw new Error('Primary Menu 包含无效或重复的菜单项');
+    const href = mapMenuUrl(node.url, endpoint, lang);
+    const englishPath = mapMenuUrl(node.url, endpoint);
+    items.set(node.id, { ...node, href, label: lang === 'zh' ? translations[englishPath] || node.label : node.label, children: [] });
+  }
+  const roots = [];
+  for (const item of items.values()) {
+    if (!item.parentId) roots.push(item);
+    else {
+      const parent = items.get(item.parentId);
+      if (!parent || parent === item) throw new Error(`Primary Menu 的菜单项“${item.label}”缺少有效父项`);
+      parent.children.push(item);
+    }
+  }
+  const visited = new Set();
+  function visit(item) {
+    if (visited.has(item.id)) throw new Error('Primary Menu 包含循环层级');
+    visited.add(item.id);
+    item.children.forEach(visit);
+  }
+  roots.forEach(visit);
+  if (visited.size !== items.size) throw new Error('Primary Menu 包含无法访问的循环层级');
+  return roots;
+}
+
+export async function fetchPrimaryMenu(endpoint, fetcher = fetch) {
+  const nodes = [];
+  let after = null;
+  do {
+    const response = await fetcher(endpoint, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query, variables: { after } }),
+    });
+    if (!response.ok) throw new Error(`GraphQL 请求失败：HTTP ${response.status}`);
+    const result = await response.json();
+    if (result.errors?.length) throw new Error(`GraphQL 查询失败：${result.errors.map(error => error.message).join('；')}`);
+    const connection = result.data?.menu?.menuItems;
+    if (!connection || !Array.isArray(connection.nodes) || !connection.pageInfo) throw new Error('未找到 PRIMARY 菜单或菜单数据无效');
+    nodes.push(...connection.nodes);
+    if (!connection.pageInfo.hasNextPage) break;
+    if (!connection.pageInfo.endCursor || connection.pageInfo.endCursor === after) throw new Error('Primary Menu 分页游标无效');
+    after = connection.pageInfo.endCursor;
+  } while (true);
+  if (!nodes.length) throw new Error('PRIMARY 菜单为空');
+  return nodes;
+}
+
+const cache = new Map();
+export async function getPrimaryMenu(endpoint, lang) {
+  if (!cache.has(endpoint)) cache.set(endpoint, fetchPrimaryMenu(endpoint));
+  return buildMenuTree(await cache.get(endpoint), endpoint, lang);
+}

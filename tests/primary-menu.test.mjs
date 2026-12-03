@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildMenuTree, fetchPrimaryMenu, mapMenuUrl } from '../src/data/primary-menu.mjs';
+
+const endpoint = 'https://ebike.local/graphql';
+test('映射站内、中文及外部链接并拒绝危险协议', () => {
+  assert.equal(mapMenuUrl('https://ebike.local/about?x=1#top', endpoint, 'zh'), '/zh/about/?x=1#top');
+  assert.equal(mapMenuUrl('/products/motorcycles', endpoint, 'zh'), '/products/motorcycles/');
+  assert.equal(mapMenuUrl('https://example.com/page', endpoint), 'https://example.com/page');
+  assert.throws(() => mapMenuUrl('javascript:alert(1)', endpoint));
+});
+test('保持菜单顺序和父子层级', () => {
+  const tree = buildMenuTree([{ id: '1', parentId: null, label: 'Products', url: '/products' }, { id: '2', parentId: '1', label: 'Bikes', url: '/products/electric-bicycles' }], endpoint, 'zh');
+  assert.equal(tree[0].label, '产品');
+  assert.equal(tree[0].children[0].href, '/products/electric-bicycles/');
+  assert.throws(() => buildMenuTree([{ id: '1', parentId: 'missing', label: 'X', url: '/' }], endpoint));
+});
+test('Products 菜单保留多个分类及其产品的顺序和链接', () => {
+  const tree = buildMenuTree([
+    { id: 'p', parentId: null, label: 'Products', url: '/products' },
+    { id: 'c1', parentId: 'p', label: 'Category 1', url: '/product-category/one/' },
+    { id: 'i1', parentId: 'c1', label: 'Product 1', url: '/product/one/' },
+    { id: 'i2', parentId: 'c1', label: 'Product 2', url: '/product/two/' },
+    { id: 'c2', parentId: 'p', label: 'Category 2', url: '/product-category/two/' },
+  ], endpoint);
+  assert.deepEqual(tree[0].children.map(item => item.label), ['Category 1', 'Category 2']);
+  assert.deepEqual(tree[0].children[0].children.map(item => item.href), ['/product/one/', '/product/two/']);
+  assert.deepEqual(tree[0].children[1].children, []);
+});
+test('查询所有分页并报告 GraphQL 错误', async () => {
+  let calls = 0;
+  const fetcher = async () => ({ ok: true, json: async () => ({ data: { menu: { menuItems: { nodes: [{ id: String(++calls) }], pageInfo: { hasNextPage: calls === 1, endCursor: 'next' } } } } }) });
+  assert.equal((await fetchPrimaryMenu(endpoint, fetcher)).length, 2);
+  await assert.rejects(fetchPrimaryMenu(endpoint, async () => ({ ok: true, json: async () => ({ errors: [{ message: '错误' }] }) })), /错误/);
+});
