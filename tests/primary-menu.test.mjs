@@ -33,3 +33,18 @@ test('查询所有分页并报告 GraphQL 错误', async () => {
   assert.equal((await fetchPrimaryMenu(endpoint, fetcher)).length, 2);
   await assert.rejects(fetchPrimaryMenu(endpoint, async () => ({ ok: true, json: async () => ({ errors: [{ message: '错误' }] }) })), /错误/);
 });
+test('查询产品图片并安全地映射图片地址', async () => {
+  const nodes = [
+    { id: '1', label: '产品', url: '/product/one/', connectedNode: { node: { image: { sourceUrl: '/wp-content/uploads/product.jpg' } } } },
+    { id: '2', label: '无图', url: '/product/two/', connectedNode: null },
+    { id: '3', label: '无效图片', url: '/product/three/', connectedNode: { node: { image: { sourceUrl: 'javascript:alert(1)' } } } },
+  ];
+  const fetched = await fetchPrimaryMenu(endpoint, async (_url, options) => {
+    assert.match(JSON.parse(options.body).query, /\.\.\. on Product\s*\{\s*image\s*\{\s*sourceUrl/);
+    return { ok: true, json: async () => ({ data: { menu: { menuItems: { nodes, pageInfo: { hasNextPage: false } } } } }) };
+  });
+  const tree = buildMenuTree(fetched, endpoint);
+  assert.equal(tree[0].imageUrl, 'https://ebike.local/wp-content/uploads/product.jpg');
+  assert.equal(tree[1].imageUrl, undefined);
+  assert.equal(tree[2].imageUrl, undefined);
+});

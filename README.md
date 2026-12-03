@@ -16,13 +16,13 @@
 
 导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为分类下的 Sub Tab，四级菜单作为对应 Sub Tab 下的产品卡片。Sub Tab 用于切换而不跳转，其链接可在 WordPress 中设为 `#`；产品沿用菜单名称与链接。每个分类默认显示第一个 Sub Tab，切换分类时保留各自的选择；空分类或空 Sub Tab 不显示产品卡片。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
 
-Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab，触屏支持点击；键盘可用 Enter/Space 操作入口与标签、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片仅显示菜单项名称和链接，不自动读取产品图片或描述；四级以下菜单不会在 Mega Menu 内显示。
+Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab，触屏支持点击；键盘可用 Enter/Space 操作入口与标签、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片显示菜单项名称、链接及关联 WooCommerce 产品的图片；没有可用图片时只显示文字，不读取产品描述。四级以下菜单不会在 Mega Menu 内显示。
 
 ## WordPress 菜单配置
 
-在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
+在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
 
-后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。当前前端没有 WooCommerce 的 `/product/` 和 `/product-category/` 动态路由：若菜单使用这些路径，点击会出现 404，需后续实现相应页面或在后台改用已存在的前端链接。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，访客浏览时不需要访问 WordPress。
+后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。当前前端没有 WooCommerce 的 `/product/` 和 `/product-category/` 动态路由：若菜单使用这些路径，点击会出现 404，需后续实现相应页面或在后台改用已存在的前端链接。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 
 本地 Local 自签名证书需要由操作系统信任。当前 Node.js 22.23.4 环境可在 PowerShell 使用系统证书运行，例如：
 
