@@ -1,11 +1,50 @@
 ---
 const { lang = 'en' } = Astro.props;
 const zh = lang === 'zh';
+const searchPath = zh ? '/zh/search/' : '/search/';
+const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'] : ['Electric Bicycles', 'Electric Two-Wheelers', 'Motorcycles', 'OEM'];
 const nav = zh ? [{t:'首页',u:'/zh/'},{t:'产品',u:'/zh/products/'},{t:'定制能力',u:'/zh/oem-odm/'},{t:'关于我们',u:'/zh/about/'},{t:'联系',u:'/zh/contact/'}] : [{t:'Home',u:'/'},{t:'Products',u:'/products/'},{t:'OEM & ODM',u:'/oem-odm/'},{t:'About Us',u:'/about/'},{t:'Contact',u:'/contact/'}];
 ---
 <header class="site-header">
   <a class="brand" href={zh ? '/zh/' : '/'} aria-label="Hanchi home"><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a>
   <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
   <nav data-nav>{nav.map(n => <a href={n.u}>{n.t}</a>)}</nav>
-  <div class="header-actions"><a class="lang-switch" href={zh ? '/' : '/zh/'}>{zh ? 'EN' : '中文'}</a><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
+  <div class="header-actions"><a class="lang-switch" href={zh ? '/' : '/zh/'}>{zh ? 'EN' : '中文'}</a><button class="search-toggle icon-button" data-search-toggle aria-label={zh ? '打开搜索' : 'Open search'} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
 </header>
+<section id="site-search" class="search-panel" aria-label={zh ? '站内搜索' : 'Site search'} hidden>
+  <div class="search-panel-inner">
+    <form class="search-panel-form" action={searchPath} role="search">
+      <label class="sr-only" for="header-search-input">{zh ? '搜索关键词' : 'Search keywords'}</label>
+      <input id="header-search-input" name="q" type="search" placeholder={zh ? '请输入搜索关键词' : 'Please enter your keywords'} required maxlength="120" />
+      <button class="icon-button" type="submit" aria-label={zh ? '搜索' : 'Search'}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
+    </form>
+    <button class="search-close icon-button" data-search-close aria-label={zh ? '关闭搜索' : 'Close search'}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
+    <div class="popular-searches"><span>{zh ? '热门搜索：' : 'Popular searches:'}</span>{popularSearches.map(term => <a href={`${searchPath}?q=${encodeURIComponent(term)}`}>{term}</a>)}</div>
+  </div>
+</section>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-search-toggle]');
+  const panel = document.querySelector<HTMLElement>('#site-search');
+  const input = document.querySelector<HTMLInputElement>('#header-search-input');
+  function closeSearch() {
+    if (!panel || !toggle) return;
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.focus();
+  }
+  toggle?.addEventListener('click', () => {
+    if (!panel) return;
+    if (!panel.hidden) return closeSearch();
+    panel.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    document.querySelector('[data-nav]')?.classList.remove('nav-open');
+    input?.focus();
+  });
+  document.querySelector('[data-search-close]')?.addEventListener('click', closeSearch);
+  document.querySelector('[data-menu-toggle]')?.addEventListener('click', () => {
+    if (panel && toggle) { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel && !panel.hidden) closeSearch();
+  });
+</script>

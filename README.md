@@ -1,32 +1,69 @@
-# Hanchi Electric Mobility — Astro Website Starter
+# 瀚驰电动出行企业网站
 
-A responsive English-first B2B website starter for Henan Hanchi Technology Group, with an initial Chinese landing page and an Astro i18n foundation for additional locales.
+面向河南瀚驰科技集团的响应式 B2B 企业网站，以英文为默认语言，提供中文页面及 Astro i18n 多语言基础。
 
-## Pages included
+## 技术栈与目录
 
-- `/` — English homepage
-- `/products/` — product category overview
+使用 Astro 7、Astro 组件、JavaScript/TypeScript 和原生 CSS，采用 npm 管理依赖，构建为静态站点；未接入后端、数据库、CMS 或身份认证。
+
+- `src/pages/`：英文及 `zh/` 中文页面。
+- `src/components/`：导航、搜索结果、页脚及询价弹窗。
+- `src/layouts/`：页面布局与元信息。
+- `src/data/search.mjs`：站内搜索索引与匹配逻辑。
+- `src/styles.css`：共用样式与响应式布局。
+- `tests/`：Node.js 原生搜索回归测试。
+- `public/`：静态资源。
+
+## 页面路由
+
+- `/` — 英文首页
+- `/products/` — 产品分类概览
 - `/products/electric-bicycles/`
 - `/products/electric-two-wheelers/`
 - `/products/motorcycles/`
-- `/oem-odm/` — customization and cooperation capabilities
-- `/about/` — company and group structure
-- `/contact/` — full RFQ form
-- `/zh/` — initial Chinese landing page
+- `/oem-odm/` — 定制与合作能力
+- `/about/` — 公司与集团架构
+- `/contact/` — 询价表单
+- `/search/` — 英文搜索结果页
+- `/zh/` — 中文首页；产品、定制、关于、联系页面使用对应的 `/zh/` 前缀
+- `/zh/search/` — 中文搜索结果页
 
-## Start locally
+## 本地启动
+
+需要满足当前 Astro 依赖要求的 Node.js 环境及 npm。沿用项目锁文件安装依赖：
 
 ```bash
 npm install
 npm run dev
 ```
 
-Build for production:
+生产构建与本地预览：
 
 ```bash
 npm run build
 npm run preview
 ```
+
+构建产物位于 `dist/`，可部署到静态网站托管服务。当前搜索无需新增环境变量或第三方服务。
+
+## 站内搜索
+
+点击导航搜索图标，在导航下展开搜索面板；输入关键词后按 Enter 或点击搜索图标提交，也可选择热门词。关闭按钮或 Escape 可收起面板并恢复按钮焦点；移动端搜索面板与导航菜单互斥。
+
+结果页通过 URL 的 `q` 参数读取关键词，例如 `/search/?q=Electric%20Bicycles` 或 `/zh/search/?q=电动自行车`。页面展示输入框、结果数量、标题、摘要及可选图片，并提供无结果提示。
+
+搜索在浏览器端执行，需要启用 JavaScript。索引只包含现有产品、定制、关于与联系页面，英文 7 项、中文 4 项，按当前页面语言隔离；不是自动抓取的全文搜索，不包含尚未接入的实际车型与新闻。匹配忽略大小写及首尾空白，多个空格分隔的词必须全部命中，标题匹配优先；输入最多 120 个字符。结果文本使用 `textContent` 渲染，搜索页设置 `noindex, follow`。
+
+新增或修改可搜索页面后，应同步维护 `src/data/search.mjs` 中的标题、摘要、关键词、链接与配图，避免索引过期。产品配图仍为站内占位素材，不代表真实产品。
+
+## 测试
+
+```bash
+npm test
+npm run build
+```
+
+`npm test` 使用 Node.js 原生测试运行器，覆盖空白查询、大小写、排序、多关键词、语言隔离、特殊字符及索引链接有效性。页面改动还应检查桌面与移动布局、面板开关、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
 
 ## Git 版本管理
 
@@ -34,39 +71,40 @@ npm run preview
 
 根目录 `.gitignore` 排除 `node_modules/`、Astro 生成目录 `.astro/`、默认构建目录 `dist/`、日志、操作系统生成文件及本地 `.env` 配置；`.env.example` 和 `.env.*.example` 不受这些环境配置规则影响，便于共享不含真实凭证的配置示例。
 
-## Before publishing
+## 发布前检查
 
-1. **Connect RFQ delivery.** Replace `https://formspree.io/f/YOUR_FORM_ID` in `src/components/RFQModal.astro` and `src/pages/contact.astro` with the client's actual Formspree endpoint, or connect a CRM/API endpoint. The forms are front-end ready but are not connected to a live inbox yet.
-2. **Replace image placeholders.** Current image URLs are temporary remote stock-photo references. Replace with the client's approved factory, product, team and testing photographs. Do not treat these photos as Hanchi's actual products or facilities.
-3. **Confirm OEM/ODM scope.** Current copy stays within the company profile's stated scope: model development, specification definition, prototyping, process validation, production, market adaptation and export coordination. Confirm any additional private-label, tooling, battery, motor, controller, certification or design services before claiming them.
-4. **Confirm product catalogue.** Product detail pages are category templates. Add actual model names, specifications, downloadable catalogues, MOQ and lead-time details only after client approval.
-5. **Review legal and privacy copy.** Add the client's privacy policy, cookie requirements and local-market disclosures.
+1. **接通询价投递。** 将 `src/components/RFQModal.astro` 和 `src/pages/contact.astro` 中的 `https://formspree.io/f/YOUR_FORM_ID` 替换为客户实际 Formspree 端点，或接入 CRM/API。表单前端已具备，但尚未连接实际收件渠道。
+2. **替换占位图。** 当前使用临时远程图库素材，应替换为客户批准的工厂、产品、团队与测试照片，不得视为瀚驰真实产品或设施。
+3. **确认 OEM/ODM 范围。** 当前文案限于公司资料中所述的车型开发、配置定义、样件试制、工艺验证、生产、市场适配与出口协调。增加贴牌、模具、电池、电机、控制器、认证或设计服务宣传前，需另行确认。
+4. **确认产品目录。** 产品详情页为分类模板，实际车型、参数、下载目录、MOQ 和交期须经客户批准后补充。
+5. **审核法律与隐私文案。** 补充客户隐私政策、Cookie 要求及目标市场披露。
 
-## Typography and design
+## 字体与设计
 
-- Base body typography is 16px; smaller typography rules have been raised to 16px to respect the supplied minimum-size requirement.
-- Visual direction: premium industrial / mobility B2B, dark forest green, warm neutral backgrounds, lime accent, large editorial headings, strong photography and clear RFQ CTAs.
-- Layout is original and uses the LUYUAN website as a high-level reference for corporate navigation, product discovery and brand storytelling rather than copying its page assets or code.
+- 正文基础字号为 16px，原有更小字号已提高至 16px，以符合最小字号要求。
+- 视觉方向为工业与出行 B2B，采用森林深绿、暖中性色背景、青柠点缀、大标题、摄影与明确的询价入口。
+- 布局为原创，以 LUYUAN 网站作为企业导航、产品探索和品牌叙事的高层参考，不复制其素材或代码。搜索界面参考提供的截图结构，同时沿用瀚驰品牌色。
 
-## Localization
+## 多语言
 
-Astro i18n is configured with English as the default locale (unprefixed URLs) and Chinese as an initial locale. Add further locale codes in `astro.config.mjs`, then create corresponding localized routes and translation dictionaries. Keep RFQ field names and submission payload keys stable across languages.
+Astro i18n 以英文为默认语言，URL 无前缀，中文使用 `/zh/`。新增语言时，在 `astro.config.mjs` 添加语言代码，并创建相应本地化路由和翻译内容。询价字段名和提交数据键应在不同语言间保持一致；搜索组件通过 `lang` 切换文案与索引。
 
-## Company facts used in the copy
+## 文案采用的公司事实
 
-Based on the supplied 2026 company profile:
-- Headquarters: Zhengzhou, Henan Province, China.
-- Group entities: 3.
-- In-house product lines: motorcycles and electric two-wheelers (2).
-- Export categories: new and pre-owned vehicles, electric bicycles and motorcycles (3).
-- Key export regions: Southeast Asia, Africa, Central Asia and the Middle East (4).
-- Annual export value: RMB 180 million across all export categories, not e-bikes alone.
-- Manufacturing entity handles motorcycle and electric two-wheeler R&D and production.
-- Group capabilities described include model development, specification definition, prototyping, process validation, assembly, in-process checks, end-of-line tests, inspection/preparation and export coordination.
+基于提供的 2026 年公司介绍：
 
-## Contact details from the company profile
+- 总部：中国河南省郑州市。
+- 集团成员企业：3 家。
+- 自产产品线：摩托车与电动车，共 2 类。
+- 出口品类：新车及二手车、电动自行车、摩托车，共 3 类。
+- 重点出口区域：东南亚、非洲、中亚、中东，共 4 个区域。
+- 年出口额：人民币 1.8 亿元，涵盖全部出口品类，并非仅电动自行车。
+- 制造实体负责摩托车与电动车研发生产。
+- 集团能力包括车型开发、配置定义、样件试制、工艺验证、装配、过程检查、下线测试、检验整备及出口协调。
 
-- Email: hcjt@hanchiguoji.com
-- Tel: +86 187 3783 3333
-- Website: www.hanchiguoji.com
-- Address: Dahua Intelligent Industrial Park, Zhengdong New District, Zhengzhou, Henan Province, China
+## 公司资料中的联系方式
+
+- 邮箱：hcjt@hanchiguoji.com
+- 电话：+86 187 3783 3333
+- 网站：www.hanchiguoji.com
+- 地址：中国河南省郑州市郑东新区大华智能产业园。
