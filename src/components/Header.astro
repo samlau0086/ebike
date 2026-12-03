@@ -1,0 +1,11 @@
+---
+const { lang = 'en' } = Astro.props;
+const zh = lang === 'zh';
+const nav = zh ? [{t:'首页',u:'/zh/'},{t:'产品',u:'/zh/products/'},{t:'定制能力',u:'/zh/oem-odm/'},{t:'关于我们',u:'/zh/about/'},{t:'联系',u:'/zh/contact/'}] : [{t:'Home',u:'/'},{t:'Products',u:'/products/'},{t:'OEM & ODM',u:'/oem-odm/'},{t:'About Us',u:'/about/'},{t:'Contact',u:'/contact/'}];
+---
+<header class="site-header">
+  <a class="brand" href={zh ? '/zh/' : '/'} aria-label="Hanchi home"><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a>
+  <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
+  <nav data-nav>{nav.map(n => <a href={n.u}>{n.t}</a>)}</nav>
+  <div class="header-actions"><a class="lang-switch" href={zh ? '/' : '/zh/'}>{zh ? 'EN' : '中文'}</a><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
+</header>
