@@ -18,7 +18,7 @@ const { product: p } = Astro.props;
   <section class="container product-intro">
     <div class="product-heading"><div><div class="eyebrow">HANCHI / ELECTRIC MOBILITY</div><h1>{p.name}</h1>{p.tagline && <p class="product-tagline">{p.tagline}</p>}</div><button class="btn btn-dark" data-rfq-open data-product={p.name}>Enquire about this model <span>↗</span></button></div>
     {p.description && <p class="product-description">{p.description}</p>}
-    {p.colors.length > 0 && <div class="product-colors"><span data-specification-title>{p.colors[0].specificationTitle}</span><div>{p.colors.map((item, index) => <button type="button" data-color-index={index} aria-pressed="false" aria-label={`Select ${item.name}`}>{item.swatch && <span class="color-swatch" style={`--swatch:${item.swatch}`}></span>}<span>{item.name}</span></button>)}</div><span data-selected-color aria-live="polite"></span></div>}
+    {p.colors.length > 0 && <div class="product-colors"><span data-specification-title>{p.colors[0].specificationTitle}</span><div>{p.colors.map((item, index) => <button type="button" data-color-index={index} aria-pressed="false" aria-label={`Select ${item.name}`}>{item.swatch && <span class="color-swatch" style={`--swatch:${item.swatch}`}></span>}<span>{item.name}</span></button>)}</div></div>}
     {p.highlights.length > 0 && <dl class="product-highlights">{p.highlights.map(row => <div><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>}
   </section>
   {p.detailImages.length > 0 && <section class="product-details-strip" aria-label="Product details">{p.detailImages.map(item => <img src={item.src} alt={item.alt} width="600" height="600" loading="lazy" />)}</section>}

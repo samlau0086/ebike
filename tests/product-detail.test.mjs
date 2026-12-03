@@ -204,4 +204,5 @@ test('细节图片带限制整个区块尺寸，不在移动端换行；模板�
   assert.ok(template.includes('p.colors[0].specificationTitle'));
   assert.ok(template.includes("item.direction === 'image_right'"));
   assert.ok(!template.includes('Available colors'));
+  assert.ok(!template.includes('data-selected-color'), '规格 Tab 旁不渲染重复的名称内容');
 });

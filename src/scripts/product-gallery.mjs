@@ -41,7 +41,6 @@ export function initProductGallery(root) {
   root.querySelectorAll('[data-color-index]').forEach(button => button.addEventListener('click', () => {
     const selected = data.colors[Number(button.dataset.colorIndex)];
     root.querySelectorAll('[data-color-index]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    root.querySelector('[data-selected-color]').textContent = selected.name;
     const title = root.querySelector('[data-specification-title]');
     if (title) title.textContent = selected.specificationTitle || 'Available specifications';
     gallery = selected.images.length ? selected.images : data.gallery;
