@@ -32,7 +32,7 @@ export function mapMenuUrl(value, endpoint, lang = 'en') {
   if (!['http:', 'https:'].includes(url.protocol)) throw new Error(`不支持的菜单链接协议：${url.protocol}`);
   if (url.origin !== backend.origin) return url.href;
   const path = url.pathname === '/' ? '/' : `${url.pathname.replace(/\/+$/, '')}/`;
-  const localized = lang === 'zh' && zhRoutes.has(path) ? `/zh${path}` : path;
+  const localized = lang === 'zh' && (zhRoutes.has(path) || /^\/product-category\/.+\/$/.test(path)) ? `/zh${path}` : path;
   return `${localized}${url.search}${url.hash}`;
 }
 

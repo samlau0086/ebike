@@ -13,7 +13,7 @@ const zh = lang === 'zh';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 // 开发模式不持有路由 props 快照，确保短缓存到期后能读取后台新内容。
 let catalogData = (!import.meta.env.DEV && Astro.props.catalogData) || await getProductCatalog(endpoint, lang);
-if (import.meta.env.DEV && Astro.props.includeAssignedCategories) catalogData = withAssignedProductCategories(catalogData, await getCategoryContent(endpoint));
+if (import.meta.env.DEV && Astro.props.includeAssignedCategories) catalogData = withAssignedProductCategories(catalogData, await getCategoryContent(endpoint), lang);
 const { products, categories } = catalogData;
 const selectedCategory = categories.find(category => category.href === categoryHref);
 const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;

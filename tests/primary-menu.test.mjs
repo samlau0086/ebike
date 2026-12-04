@@ -15,6 +15,20 @@ test('保持菜单顺序和父子层级', () => {
   assert.equal(tree[0].children[0].href, '/products/electric-bicycles/');
   assert.throws(() => buildMenuTree([{ id: '1', parentId: 'missing', label: 'X', url: '/' }], endpoint));
 });
+
+test('中文产品分类补齐语言前缀，保留层级、查询和锚点，不改外链或已有中文链接', () => {
+  assert.equal(mapMenuUrl('https://ebike.local/product-category/parent/child?x=1#top', endpoint, 'zh'), '/zh/product-category/parent/child/?x=1#top');
+  assert.equal(mapMenuUrl('/zh/product-category/one/', endpoint, 'zh'), '/zh/product-category/one/');
+  assert.equal(mapMenuUrl('/product-category/one/', endpoint), '/product-category/one/');
+  assert.equal(mapMenuUrl('https://example.com/product-category/one/', endpoint, 'zh'), 'https://example.com/product-category/one/');
+  assert.equal(mapMenuUrl('/product/one/', endpoint, 'zh'), '/product/one/');
+  const tree = buildMenuTree([
+    { id: 'p', label: 'Products', url: '/products/' },
+    { id: 'c', parentId: 'p', label: 'Product Category 1', url: '/product-category/one/' },
+  ], endpoint, 'zh');
+  assert.equal(tree[0].children[0].href, '/zh/product-category/one/');
+  assert.equal(tree[0].children[0].label, 'Product Category 1');
+});
 test('Products 菜单保留多个分类及其产品的顺序和链接', () => {
   const tree = buildMenuTree([
     { id: 'p', parentId: null, label: 'Products', url: '/products' },
