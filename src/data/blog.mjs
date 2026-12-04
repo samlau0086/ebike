@@ -29,6 +29,7 @@ export function normalizePost(node) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(node.date || '') ? node.date.slice(0, 10) : '';
   const media = node.featuredImage?.node;
   return {
+    databaseId: Number(node.databaseId) || 0,
     slug: node.slug, href: `/blog/${encodeURIComponent(node.slug)}/`, title: plainText(node.title),
     excerpt: plainText(node.excerpt), content: sanitizeArticle(node.content),
     date, dateLabel: date && Number.isFinite(Date.parse(date)) ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(date)) : '',
@@ -47,7 +48,7 @@ export async function fetchPosts(endpoint, fetcher = fetch) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ query: `query BlogPosts($after: String) {
         posts(first: 100, after: $after, where: { status: PUBLISH, orderby: { field: DATE, order: DESC } }) {
-          nodes { slug title excerpt content date author { node { name } }
+          nodes { databaseId slug title excerpt content date author { node { name } }
             featuredImage { node { sourceUrl altText } } tags(first: 100) { nodes { slug name } }
             ${withAcf ? 'hanchiBlogBanner { bannerImage { node { sourceUrl } } bannerTitle bannerSubtitle transparentHeader }' : ''} }
           pageInfo { hasNextPage endCursor }

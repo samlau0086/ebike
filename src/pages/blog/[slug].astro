@@ -6,6 +6,7 @@ import RFQModal from '../../components/RFQModal.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import BlogSidebar from '../../components/BlogSidebar.astro';
 import BlogHero from '../../components/BlogHero.astro';
+import BlogBreadcrumb from '../../components/BlogBreadcrumb.astro';
 import { getPosts, relatedPosts } from '../../data/blog.mjs';
 import '../../styles.css';
 import '../../styles/blog.css';
@@ -14,6 +15,7 @@ export async function getStaticPaths() {
   return posts.map((post, index) => ({ params: { slug: post.slug }, props: { post, previous: posts[index + 1], next: posts[index - 1], recommended: posts.filter(item => item.slug !== post.slug).slice(0, 6), related: relatedPosts(posts, post) } }));
 }
 const { post, previous, next, recommended, related } = Astro.props;
+const commentsEndpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 ---
 <BaseLayout title={`${post.title} | Hanchi Blog`} description={post.excerpt || post.title}>
   <meta slot="head" property="og:title" content={post.title} />
@@ -23,11 +25,25 @@ const { post, previous, next, recommended, related } = Astro.props;
   <Header transparent={post.banner.transparentHeader} />
   <main class="blog-page blog-detail">
     <BlogHero image={post.banner.image} title={post.banner.title} subtitle={post.banner.subtitle} />
+    {!post.banner.transparentHeader && <BlogBreadcrumb title={post.title} />}
     <div class="blog-layout container">
       <article class="blog-article">
         <h1>{post.title}</h1>
         <div class="blog-meta">{post.date && <time datetime={post.date}>◷ {post.dateLabel}</time>}{post.author && <span>Author: {post.author}</span>}</div>
         <div class="blog-prose" set:html={post.content} />
+        <section class="blog-comments" data-blog-comments data-endpoint={commentsEndpoint} data-post-id={post.databaseId} aria-labelledby="comments-title">
+          <h2 id="comments-title">Comments</h2>
+          <p data-comments-status role="status" aria-live="polite">Loading comments…</p>
+          <div data-comments-list></div>
+          <p data-reply-status role="status" aria-live="polite"></p>
+          <form data-comment-form>
+            <h3>Join the discussion</h3>
+            <label>Name<input name="author" maxlength="120" required autocomplete="name" /></label>
+            <label>Email<input name="authorEmail" type="email" maxlength="254" required autocomplete="email" /></label>
+            <label>Comment<textarea name="content" rows="5" maxlength="5000" required></textarea></label>
+            <button type="submit">Post comment</button><span data-form-status role="status" aria-live="polite"></span>
+          </form>
+        </section>
         <nav class="blog-adjacent" aria-label="Adjacent articles">
           {previous && <a href={previous.href}><strong>Prev</strong> {previous.title}</a>}
           {next && <a href={next.href}><strong>Next</strong> {next.title}</a>}
@@ -37,6 +53,7 @@ const { post, previous, next, recommended, related } = Astro.props;
       <BlogSidebar posts={recommended} tags={post.tags} />
     </div>
     {related.length > 0 && <section class="blog-related container"><h2>RELATED ARTICLES</h2><div class="blog-related-grid">{related.map(item => <BlogCard post={item} />)}</div></section>}
+    {post.banner.transparentHeader && <BlogBreadcrumb title={post.title} bottom />}
   </main>
   <Footer /><RFQModal />
 </BaseLayout>
@@ -46,4 +63,8 @@ const { post, previous, next, recommended, related } = Astro.props;
     try { await navigator.clipboard.writeText(window.location.href); if (status) status.textContent = 'Link copied.'; }
     catch { if (status) status.textContent = 'Copy the article URL from your address bar to share.'; }
   });
+</script>
+<script>
+  import { initBlogComments } from '../../scripts/blog-comments.mjs';
+  initBlogComments();
 </script>
