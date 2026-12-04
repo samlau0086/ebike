@@ -1,11 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { fetchPosts, normalizePost, sanitizeArticle, filterPosts, paginatePosts, relatedPosts } from '../src/data/blog.mjs';
+import { fetchPosts, normalizePost, normalizeBlogBanner, blogHeroImage, sanitizeArticle, filterPosts, paginatePosts, relatedPosts } from '../src/data/blog.mjs';
 import { initBlogList } from '../src/scripts/blog.mjs';
 
 const node = (slug = 'story') => ({ slug, title: 'News &amp; insights', date: '2026-09-30T12:00:00', content: '<p>文章内容</p>', excerpt: '<p>Electric mobility</p>', tags: { nodes: [{ slug: 'mobility', name: 'Mobility' }] } });
 const response = (nodes, pageInfo = { hasNextPage: false }) => ({ ok: true, json: async () => ({ data: { posts: { nodes, pageInfo } } }) });
+
+test('列表与详情 Banner 全宽且无右侧外扩，与透明页头开关无关', async () => {
+  const styles = await readFile(new URL('../src/styles/blog.css', import.meta.url), 'utf8');
+  const heroRules = [...styles.matchAll(/\.blog-hero\s*\{([^}]+)\}/g)].map(match => match[1]);
+  assert.ok(heroRules.length > 0);
+  assert.match(heroRules[0], /(?:^|;)width:100%;/);
+  for (const rule of heroRules.slice(1)) assert.doesNotMatch(rule, /(?:^|;)width:/);
+  assert.doesNotMatch(styles, /\.blog-hero:{1,2}after|right:\s*-/);
+  assert.match(styles, /\.blog-hero-label\{[^}]*right:5%;/);
+  for (const file of ['index.astro', '[slug].astro']) {
+    const page = await readFile(new URL(`../src/pages/blog/${file}`, import.meta.url), 'utf8');
+    assert.match(page, /<BlogHero(?:\s|\/)/);
+  }
+});
+
+test('Banner 默认配置、自定义内容及明确关闭透明页头', () => {
+  assert.deepEqual(normalizeBlogBanner(null), { image: blogHeroImage, title: 'NEWS & INSIGHTS', subtitle: 'The Hanchi journal', transparentHeader: true });
+  const banner = normalizePost({ ...node(), hanchiBlogBanner: { bannerImage: { node: { sourceUrl: 'https://example.com/banner.jpg' } }, bannerTitle: '<b>Journal</b>', bannerSubtitle: 'Hanchi &amp; news', transparentHeader: false } }).banner;
+  assert.deepEqual(banner, { image: 'https://example.com/banner.jpg', title: 'Journal', subtitle: 'Hanchi & news', transparentHeader: false });
+  assert.equal(normalizeBlogBanner({ bannerImage: { node: { sourceUrl: 'javascript:alert(1)' } } }).image, blogHeroImage);
+});
+
+test('Banner 字段组缺失时重试，保持原生文章及后续分页', async () => {
+  let calls = 0;
+  const posts = await fetchPosts('endpoint', async (_endpoint, options) => {
+    const body = JSON.parse(options.body);
+    calls++;
+    if (calls === 1) {
+      assert.match(body.query, /hanchiBlogBanner/);
+      return { ok: true, json: async () => ({ errors: [{ message: 'Cannot query field "hanchiBlogBanner" on type "Post".' }] }) };
+    }
+    assert.doesNotMatch(body.query, /hanchiBlogBanner/);
+    assert.equal(body.variables.after, calls === 2 ? null : 'cursor');
+    return response([node(String(calls))], { hasNextPage: calls === 2, endCursor: 'cursor' });
+  });
+  assert.equal(posts.length, 2);
+  assert.equal(posts[0].banner.transparentHeader, true);
+  await assert.rejects(fetchPosts('endpoint', async () => ({ ok: true, json: async () => ({ errors: [{ message: 'Cannot query field "bannerTitle" on type "HanchiBlogBanner".' }] }) })), /bannerTitle/);
+});
+
+test('ACF 导入定义与页面接线一致且字段 key 唯一', async () => {
+  const groups = JSON.parse(await readFile(new URL('../docs/acf-blog-banner.json', import.meta.url), 'utf8'));
+  const [group] = groups;
+  assert.equal(group.graphql_field_name, 'HanchiBlogBanner');
+  assert.equal(group.show_in_graphql, 1);
+  assert.equal(group.location[0][0].value, 'post');
+  assert.deepEqual(group.fields.map(field => field.graphql_field_name), ['bannerImage', 'bannerTitle', 'bannerSubtitle', 'transparentHeader']);
+  assert.equal(group.fields[3].default_value, 1);
+  assert.ok(group.fields.every(field => field.show_in_graphql === 1));
+  const allKeys = [];
+  const collect = value => { if (!value || typeof value !== 'object') return; if (value.key) allKeys.push(value.key); Object.values(value).forEach(collect); };
+  for (const file of ['acf-blog-banner.json', 'acf-product-detail.json', 'acf-product-category.json']) collect(JSON.parse(await readFile(new URL(`../docs/${file}`, import.meta.url), 'utf8')));
+  assert.equal(new Set(allKeys).size, allKeys.length);
+  const page = await readFile(new URL('../src/pages/blog/[slug].astro', import.meta.url), 'utf8');
+  assert.match(page, /<Header transparent=\{post.banner.transparentHeader\}/);
+  assert.match(page, /<BlogHero image=\{post.banner.image\}/);
+  assert.equal((page.match(/<h1[> ]/g) || []).length, 1);
+});
 
 test('文章详情移除悬浮工具栏并保留正文返回与分享入口', async () => {
   const page = await readFile(new URL('../src/pages/blog/[slug].astro', import.meta.url), 'utf8');

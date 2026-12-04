@@ -5,7 +5,8 @@ import Footer from '../../components/Footer.astro';
 import RFQModal from '../../components/RFQModal.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import BlogSidebar from '../../components/BlogSidebar.astro';
-import { getPosts, blogHeroImage } from '../../data/blog.mjs';
+import BlogHero from '../../components/BlogHero.astro';
+import { getPosts } from '../../data/blog.mjs';
 import '../../styles.css';
 import '../../styles/blog.css';
 const posts = await getPosts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
@@ -14,10 +15,7 @@ const index = posts.map(({ slug, title, excerpt, tags }) => ({ slug, title, exce
 <BaseLayout title="Blog & News | Hanchi" description="Explore Hanchi news, electric mobility insights and stories from manufacturing to global markets.">
   <Header transparent />
   <main class="blog-page">
-    <section class="blog-hero" aria-labelledby="blog-title">
-      <img src={blogHeroImage} alt="" width="2200" height="1200" fetchpriority="high" />
-      <div class="blog-hero-label"><h1 id="blog-title">NEWS & INSIGHTS</h1><p>The Hanchi journal</p></div>
-    </section>
+    <BlogHero heading />
     <div class="blog-layout container" data-blog-list>
       <section aria-label="All articles" class="blog-list-content">
         <div class="blog-filter-status" data-blog-status hidden><p role="status" aria-live="polite" data-blog-count></p><a href="/blog/">Clear filters ↗</a></div>

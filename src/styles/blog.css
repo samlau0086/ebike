@@ -3,12 +3,13 @@
 /* 只调整新闻横幅上方的透明页头，展开菜单或滚动后沿用全站样式。 */
 body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-open,.nav-product-trigger[aria-expanded="true"],.search-toggle[aria-expanded="true"],.primary-submenu[open])) :is(.brand-name,.brand-name span,nav a,.nav-product-trigger,.lang-switch,.search-toggle,.menu-toggle){color:#fff}
 body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-open,.nav-product-trigger[aria-expanded="true"],.search-toggle[aria-expanded="true"],.primary-submenu[open])) .btn-dark{background:var(--green);color:var(--dark)}
-.blog-hero{position:relative;width:94%;height:min(78vw,720px);min-height:480px;margin-bottom:80px;background:var(--dark)}
-.blog-hero:after{content:'';position:absolute;z-index:0;left:15%;right:-6.38%;top:12%;bottom:-48px;background:#f1f2ef}
+/* 全宽布局不依赖透明页头状态，标题与装饰不再伸出横幅。 */
+.blog-hero{position:relative;width:100%;height:min(78vw,720px);min-height:480px;margin-bottom:80px;background:var(--dark)}
 .blog-hero>img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.7)}
-.blog-hero-label{position:absolute;z-index:2;right:-3%;bottom:22%;background:var(--dark);color:white;padding:28px 42px;min-width:340px;border-left:5px solid var(--green)}
-.blog-hero-label h1{font-size:clamp(28px,3vw,44px);letter-spacing:-.04em;margin:0 0 7px}
+.blog-hero-label{position:absolute;z-index:2;right:5%;bottom:22%;background:var(--dark);color:white;padding:28px 42px;min-width:340px;border-left:5px solid var(--green)}
 .blog-hero-label p{color:#d5e0d9;margin:0}
+.blog-hero-label .blog-hero-title{font:700 clamp(28px,3vw,44px)/1.12 Manrope,'DM Sans',sans-serif;letter-spacing:-.04em;margin:0 0 7px;color:#fff;overflow-wrap:anywhere}
+.blog-hero-label{max-width:90%}
 .blog-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:70px;padding-top:55px;padding-bottom:100px;align-items:start;scroll-margin-top:110px}
 .blog-list-content,.blog-article,.blog-sidebar{min-width:0}
 .blog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:50px 28px}
@@ -61,7 +62,6 @@ body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-op
 .blog-page a:focus-visible,.blog-page button:focus-visible{outline:2px solid #48752b;outline-offset:4px}
 @media(min-width:1500px){.blog-layout{grid-template-columns:minmax(0,1fr) 310px;gap:85px}}
 @media(max-width:1000px){.blog-layout{grid-template-columns:minmax(0,1fr) 260px;gap:35px}.blog-grid{gap:35px 20px}}
-@media(max-width:760px){.blog-hero{height:65vh;min-height:420px;width:95%;margin-bottom:55px}.blog-hero-label{min-width:0;right:-3%;bottom:12%;padding:22px 28px}.blog-hero:after{bottom:-28px}.blog-layout{grid-template-columns:1fr;padding-top:35px;padding-bottom:65px;gap:55px}.blog-detail .blog-layout{padding-top:40px}.blog-sidebar{border-top:1px solid var(--line);padding-top:35px}.blog-recommended{margin-top:35px}.blog-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-related{padding-top:30px;padding-bottom:60px}.blog-meta{gap:15px;margin-bottom:28px}}
-@media(max-width:480px){.blog-grid,.blog-related-grid{grid-template-columns:1fr;gap:35px}.blog-card time{margin-top:16px}.blog-hero-label h1{font-size:28px}.blog-hero-label{padding:20px 24px}.blog-filter-status{align-items:flex-start;flex-direction:column}.blog-pagination{margin-top:40px}}
+@media(max-width:760px){.blog-hero{height:65vh;min-height:420px;margin-bottom:55px}.blog-hero-label{min-width:0;bottom:12%;padding:22px 28px}.blog-layout{grid-template-columns:1fr;padding-top:35px;padding-bottom:65px;gap:55px}.blog-detail .blog-layout{padding-top:40px}.blog-sidebar{border-top:1px solid var(--line);padding-top:35px}.blog-recommended{margin-top:35px}.blog-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-related{padding-top:30px;padding-bottom:60px}.blog-meta{gap:15px;margin-bottom:28px}}
+@media(max-width:480px){.blog-grid,.blog-related-grid{grid-template-columns:1fr;gap:35px}.blog-card time{margin-top:16px}.blog-hero-label .blog-hero-title{font-size:28px}.blog-hero-label{padding:20px 24px}.blog-filter-status{align-items:flex-start;flex-direction:column}.blog-pagination{margin-top:40px}}
 @media(prefers-reduced-motion:reduce){.blog-card-image img{transition:none}}
-@media(max-width:760px){.blog-hero:after{right:-5.263%}}

@@ -1,0 +1,24 @@
+[
+  {
+    "key": "group_hanchi_blog_banner",
+    "title": "Blog 文章 Header Banner",
+    "fields": [
+      { "key": "field_hanchi_blog_banner_image", "label": "Banner 背景图片", "name": "banner_image", "type": "image", "instructions": "建议上传约 2200×1200 的横向图片；留空沿用 Blog 默认图片，不使用文章特色图。", "required": 0, "return_format": "id", "preview_size": "medium", "library": "all", "show_in_graphql": 1, "graphql_field_name": "bannerImage" },
+      { "key": "field_hanchi_blog_banner_title", "label": "Banner 标题", "name": "banner_title", "type": "text", "instructions": "留空显示 NEWS & INSIGHTS；正文文章标题仍使用原生标题。", "required": 0, "default_value": "NEWS & INSIGHTS", "show_in_graphql": 1, "graphql_field_name": "bannerTitle" },
+      { "key": "field_hanchi_blog_banner_subtitle", "label": "Banner 副标题", "name": "banner_subtitle", "type": "text", "instructions": "留空显示 The Hanchi journal。", "required": 0, "default_value": "The Hanchi journal", "show_in_graphql": 1, "graphql_field_name": "bannerSubtitle" },
+      { "key": "field_hanchi_blog_transparent_header", "label": "透明页头", "name": "transparent_header", "type": "true_false", "instructions": "开启：导航覆盖 Banner，顶部透明，滚动或展开菜单后恢复白底；关闭：白底导航占据独立高度，Banner 在导航下方。", "required": 0, "default_value": 1, "ui": 1, "ui_on_text": "开启", "ui_off_text": "关闭", "show_in_graphql": 1, "graphql_field_name": "transparentHeader" }
+    ],
+    "location": [[{ "param": "post_type", "operator": "==", "value": "post" }]],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "active": true,
+    "description": "每篇 Blog 文章独立设置横幅与透明导航，不影响列表页和文章特色图。",
+    "show_in_graphql": 1,
+    "graphql_field_name": "HanchiBlogBanner",
+    "map_graphql_types_from_location_rules": 1,
+    "graphql_types": ["Post"]
+  }
+]

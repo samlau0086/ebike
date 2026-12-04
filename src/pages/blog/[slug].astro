@@ -5,6 +5,7 @@ import Footer from '../../components/Footer.astro';
 import RFQModal from '../../components/RFQModal.astro';
 import BlogCard from '../../components/BlogCard.astro';
 import BlogSidebar from '../../components/BlogSidebar.astro';
+import BlogHero from '../../components/BlogHero.astro';
 import { getPosts, relatedPosts } from '../../data/blog.mjs';
 import '../../styles.css';
 import '../../styles/blog.css';
@@ -19,8 +20,9 @@ const { post, previous, next, recommended, related } = Astro.props;
   <meta slot="head" property="og:type" content="article" />
   <meta slot="head" property="og:description" content={post.excerpt || post.title} />
   {post.image && <meta slot="head" property="og:image" content={post.image.src} />}
-  <Header />
+  <Header transparent={post.banner.transparentHeader} />
   <main class="blog-page blog-detail">
+    <BlogHero image={post.banner.image} title={post.banner.title} subtitle={post.banner.subtitle} />
     <div class="blog-layout container">
       <article class="blog-article">
         <h1>{post.title}</h1>

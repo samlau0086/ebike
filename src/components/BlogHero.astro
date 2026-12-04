@@ -1,0 +1,11 @@
+---
+import { blogHeroImage } from '../data/blog.mjs';
+const { image = blogHeroImage, title = 'NEWS & INSIGHTS', subtitle = 'The Hanchi journal', heading = false } = Astro.props;
+---
+<section class="blog-hero" aria-label={title}>
+  <img src={image} alt="" width="2200" height="1200" fetchpriority="high" />
+  <div class="blog-hero-label">
+    {heading ? <h1 class="blog-hero-title">{title}</h1> : <p class="blog-hero-title">{title}</p>}
+    {subtitle && <p>{subtitle}</p>}
+  </div>
+</section>
