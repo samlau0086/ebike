@@ -137,7 +137,21 @@ Phone 为可选电话字段，复用 `PhoneField.astro` 和 `src/scripts/phone.m
 
 Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服务端请求获取，浏览器不获取或提交 IP，也不调用第三方 IP 服务。字段及原生 Source URL / IP 同步保存，遵守后台禁止保存 IP 的隐私选项。反向代理后的真实 IP 必须配置可信代理，不能直接信任任意转发头；本地访问通常记录回环地址。
 
-提交期间禁用按钮防止重复，成功后清空表单并显示提示，失败保留输入方便重试。表单需要 JavaScript。后端扩展原生 `submitGfForm`，校验来源及字段后调用该 mutation 的原生 resolver，保留 Gravity Forms 验证、通知和 Feed；成功代表 Entry 已保存，不保证邮件投递成功。浏览器同时检查 GraphQL 顶层错误、字段错误与 Entry ID，不把 HTTP 200 自动视为成功。来源限制、长度校验、前端蜜罐及每 IP 10 分钟 10 次的基础限流不替代生产环境防机器人保护。配置方式、安全限制和部署说明见插件 README。
+提交期间禁用按钮防止重复，成功后清空表单并显示提示，失败保留输入方便重试。表单需要 JavaScript。后端扩展原生 `submitGfForm`，校验来源及字段后调用该 mutation 的原生 resolver，保留 Gravity Forms 验证、通知和 Feed；成功代表 Entry 已保存，不保证邮件投递成功。浏览器同时检查 GraphQL 顶层错误、字段错误与 Entry ID，不把 HTTP 200 自动视为成功。来源限制、长度校验、前端蜜罐及每 IP 10 分钟 10 次的基础限流不替代生产环境网关并发限流。配置方式、安全限制和部署说明见插件 README。
+
+### 可选 Turnstile 人机验证
+
+参考 belaroprecision 的 RFQ，接入 Cloudflare Turnstile。中英文联系页与全站弹窗共用实现，API 脚本在同页只加载一次，各表单单独持有 Token 和 widget；验证通过后才能提交，Token 过期、加载失败或验证异常时禁用提交并提示。提交成功或失败都会重置当前表单的验证，不影响另一表单；失败仍保留输入。验证区域不足 300px 或表单隐藏时采用 compact 尺寸，避免手机布局溢出。
+
+启用步骤：
+
+1. 在 Cloudflare Turnstile 创建组件，将实际前端 hostname 加入允许列表。
+2. 在前端 `.env` 或构建环境设置 `PUBLIC_TURNSTILE_SITE_KEY`（公开 Site Key），重新构建站点。
+3. 将仓库内桥接插件更新至 WordPress，在 `wp-config.php` 配置 `HEADLESS_GF_TURNSTILE_SECRET_KEY`（私密 Secret Key）和 `HEADLESS_GF_TURNSTILE_HOSTNAME`（精确前端 hostname，不含协议、端口和路径），示例见插件 README。不要将 Secret Key 放入任何 `PUBLIC_` 变量或提交到 Git。
+
+浏览器使用 `X-Turnstile-Token` Header 发送 Token；插件已向 WPGraphQL 的 CORS 允许 Header 列表添加此项，跨域部署仍需检查实际 OPTIONS 响应。WordPress 在调用 RFQ 原生 resolver 前请求 Siteverify，要求 `success === true`、hostname 匹配且 action 为 `rfq`；缺少 Token、hostname、验证失败或网络异常均拒绝保存。校验位于现有 mutation 包装层，不依赖查询文本正则匹配，且不影响其他表单。WordPress 须能通过 HTTPS 访问 Cloudflare。
+
+与参考项目一致，未配置或仅空白 Site Key 时，前端不展示验证区域、不加载外部脚本、不发送验证 Header；未配置或仅空白服务端 Secret Key 时，后台停用验证。停用必须同步清空前端 Site Key 并重新构建，以及清空后台 Secret Key；仅隐藏前端不能绕过已启用的后端校验。当前仓库不包含真实密钥，也未修改本地 `.env`、真实 WordPress 配置或部署插件，实际启用须完成上述配置。
 
 ## 站内搜索
 
@@ -165,6 +179,8 @@ npm run build
 ```
 
 WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 8.0+ 和 mbstring）；这是隔离测试，不写真实 Entries。RFQ 的 Node.js 回归覆盖字段保留、隐藏信息、异常响应、重复提交、成功清空及失败保留，以及电话格式化、区号联动与 Phone 字段映射。PHP 测试包含电话 JSON 校验、空可选值及旧配置兼容；上线前还应实际提交并在 WordPress Entries 中核对字段，以及单独验收邮件送达。
+
+`tests/turnstile.test.mjs` 随 `npm test` 执行，覆盖验证 Header、可选开关、双表单隔离、过期与异常、提交后重置及脚本加载合并。PHP 人机验证场景用独立进程运行 `php tests/wordpress-rfq.test.php <场景>`，场景为 `blank`、`valid`、`missing-token`、`oversized-token`、`missing-hostname`、`invalid`、`expired`、`replayed`、`wrong-hostname`、`wrong-action`、`network-error`、`http-error`、`malformed`；使用模拟 Siteverify，不请求真实服务、不保存真实询价。正式上线仍需验收真实 Token、CORS、域名及网络可用性。
 
 评论优化测试位于 `tests/blog-comments.test.mjs`，随 `npm test` 执行，覆盖并行加载、60 秒缓存、旧快照刷新与失败保留、缓存隔离及损坏、存储不可用、提交后失效、异步竞态、回复和投票局部更新。投票批量查询另运行 `php tests/wordpress-blog-votes.test.php`（需 PHP 8.0+）；使用隔离的 WordPress／数据库替身，检查 100 条评论仍只需两次投票 SQL、无 token 时一次、空列表零次，以及参数占位符、HMAC 和接口兼容，不向真实后台提交评论或投票。
 

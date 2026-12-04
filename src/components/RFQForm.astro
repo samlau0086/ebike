@@ -2,11 +2,12 @@
 const { lang = 'en', modal = false } = Astro.props;
 const zh = lang === 'zh';
 const endpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
+const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '').trim();
 import CountrySearchDropdown from './CountrySearchDropdown.astro';
 import PhoneField from './PhoneField.astro';
 const fieldId = `rfq-${modal ? 'modal' : 'contact'}-${lang}`;
 ---
-<form class="rfq-form" data-rfq-form data-lang={lang} action={endpoint} method="POST">
+<form class="rfq-form" data-rfq-form data-lang={lang} data-turnstile-sitekey={turnstileSiteKey} action={endpoint} method="POST">
   <input type="hidden" name="page_url" value="" />
   <input type="hidden" name="ip" value="" />
   <div class="rfq-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
@@ -16,7 +17,8 @@ const fieldId = `rfq-${modal ? 'modal' : 'contact'}-${lang}`;
   <CountrySearchDropdown lang={lang} required={false} id={`${fieldId}-country`} />
   <PhoneField lang={lang} id={`${fieldId}-phone`} />
   <label class="full-field">{zh?'项目需求':'Project details'}<textarea maxlength="10000" name="message" rows={modal?4:5} placeholder={zh?'请描述车型、配置、预计数量及目标市场…':'Tell us about your model, specifications, estimated quantity and target market…'}></textarea></label>
-  <button class:list={['btn', modal?'btn-accent':'btn-dark', 'full-field']} type="submit">{zh?'提交询价':'Submit RFQ'} <span>↗</span></button>
+  {turnstileSiteKey && <div class="full-field rfq-verification" data-rfq-verification></div>}
+  <button class:list={['btn', modal?'btn-accent':'btn-dark', 'full-field']} type="submit" disabled={Boolean(turnstileSiteKey)}>{zh?'提交询价':'Submit RFQ'} <span>↗</span></button>
   <p class="full-field form-note" data-form-status role="status" aria-live="polite" tabindex="-1"></p>
   <small class="full-field form-note">{zh?'提交即表示您同意我们就此询价与您联系，并记录提交页面及 IP 地址。':'By submitting, you agree to be contacted about your enquiry and to the recording of the submission page and IP address.'}</small>
   <noscript>{zh?'请启用 JavaScript 后提交表单，或通过邮箱联系我们。':'Please enable JavaScript to submit this form, or contact us by email.'}</noscript>
@@ -26,6 +28,7 @@ const fieldId = `rfq-${modal ? 'modal' : 'contact'}-${lang}`;
   [data-form-status]:empty { display: none; }
   [data-form-status][data-error] { color: #a52a20; }
   button:disabled { opacity: .65; cursor: wait; }
+  .rfq-verification { min-width: 0; width: 100%; }
 </style>
 <script>
   import { initRFQForms } from '../scripts/rfq.mjs';

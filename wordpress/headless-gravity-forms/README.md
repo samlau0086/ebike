@@ -11,7 +11,24 @@ wp plugin activate headless-gravity-forms
 wp option update headless_gf_config '{"form_id":1,"fields":{"name":1,"company":3,"email":4,"country":5,"phone":9,"message":6,"page_url":7,"ip":8},"allowed_origins":["http://localhost:4321","http://127.0.0.1:4321","https://ebike.local","http://ebike.local"]}' --format=json
 ```
 
-插件不提供后台配置页面。可通过 WP-CLI 或 `headless_gf_config` Filter 配置，不需要密钥。选项为空时拒绝提交，不自动创建或修改表单。迁移后需配置前端正式来源（协议、域名、端口精确匹配，无尾部斜线）。生产环境应移除本地开发来源，保留 HTTPS 正式来源。
+插件不提供后台配置页面。可通过 WP-CLI 或 `headless_gf_config` Filter 配置；未启用 Turnstile 时不需要密钥。选项为空时拒绝提交，不自动创建或修改表单。迁移后需配置前端正式来源（协议、域名、端口精确匹配，无尾部斜线）。生产环境应移除本地开发来源，保留 HTTPS 正式来源。
+
+### 可选 Cloudflare Turnstile（1.3.0）
+
+此功能独立于主题，复用现有 RFQ 配置和 mutation 包装层，不新增表单字段、数据库表或第三方 PHP 依赖。前端构建配置 `PUBLIC_TURNSTILE_SITE_KEY`；后台在 `wp-config.php` 的加载 WordPress 代码之前加入以下占位配置，并在实际环境替换值（真实密钥不得入库）：
+
+```php
+define('HEADLESS_GF_TURNSTILE_SECRET_KEY', 'replace-with-secret-key');
+define('HEADLESS_GF_TURNSTILE_HOSTNAME', 'www.example.com');
+```
+
+hostname 必须为实际前端域名，不包含协议、端口或路径，并在 Turnstile 组件允许列表中。当前配置接受一个精确 hostname；同时服务裸域与 www 时应统一表单访问域名，不能用通配符代替精确校验。Secret Key 只存服务端，前端只使用公开 Site Key。WordPress 需能访问 `https://challenges.cloudflare.com/turnstile/v0/siteverify`。
+
+浏览器通过 `X-Turnstile-Token` Header 发送一次性 Token。插件在限流后、调用原生 resolver 前验证 Siteverify 的成功状态、精确 hostname 与 `rfq` action；验证失败、缺配置、缺少/超长/无效/过期/已用 Token、远程异常均返回 `verification_failed`，不执行保存。通过现有解析后的 mutation 包装层校验，不依赖 query 字符串匹配，作用范围仍限于配置的表单。服务端不缓存已验证 Token，不允许请求参数关闭验证。
+
+插件注册 `graphql_access_control_allow_headers`，追加 `X-Turnstile-Token`；原有来源白名单不变，跨域时需实际检查 OPTIONS 和反向代理/WAF 是否允许该 Header，不能将 fetch 请求转为交互式挑战页。
+
+为兼容参考项目的可选逻辑，Secret Key 未配置或仅空白时不执行验证。启用须同时配置前端 Site Key 与后端常量；停用须同时清空前端 Site Key、重新构建，并清空后端 Secret Key。已配置 Secret Key 但缺 hostname 时拒绝提交，不会降级放行。升级需同步部署此 PHP 文件，单独发布前端不构成服务端保护。
 
 `name/company/country` 对应单行文本、`email` 对应邮箱、`phone` 对应 Phone、`message` 对应段落文本、`page_url/ip` 对应 Hidden。前端 Country 使用可搜索 Combobox，但后端字段类型仍为 Gravity Forms 单行文本。ID 不得重复，原表单仍由 Gravity Forms 管理；停用或卸载不会删除表单、Entries 或配置。
 
@@ -32,7 +49,7 @@ WordPress 位于 CDN/反向代理后时，必须在服务器验证可信代理�
 ## 安全与限制
 
 - 这是匿名公开询价接口，无需登录和 API Key；Origin 白名单与 CORS 限制浏览器来源，不等于机器人身份验证。
-- 验证字段类型、文本长度、姓名、邮箱、字段映射及来源；提取后的业务数据最多 24,000 字节（非整个 GraphQL 请求限制）。仅支持当前文档所列简单字段，不支持分页、文件上传或验证码组件。
+- 验证字段类型、文本长度、姓名、邮箱、字段映射及来源；提取后的业务数据最多 24,000 字节（非整个 GraphQL 请求限制）。仅支持当前文档所列简单字段，不支持分页、文件上传或 Gravity Forms 内置验证码字段；Turnstile 通过独立 Header 接入。
 - 基础限流每个 IP 10 分钟最多 10 次有效格式请求，使用加盐哈希键，不将原始 IP 写入限流键。Transient 计数不是原子锁；生产环境应增加网关并发限流和防机器人措施。
 - Gravity Forms 配置的通知仍会按原设置发送；接口成功意味着保存 Entry，不保证邮件最终送达。垃圾提交遵循 Gravity Forms 原生反垃圾处理。
 - GraphQL 请求即使返回 HTTP 200 也可能失败。来源、请求格式、配置或服务端异常通过顶层 `errors` 返回 `origin_not_allowed`、`invalid_fields`、`invalid_page_url`、`rate_limited`、`invalid_form_configuration`、`validation_failed` 或 `submission_failed` 等错误码；Gravity Forms 原生字段校验失败则保留在 `submitGfForm.errors { id message }`，前端向用户显示可修正的字段原因并检查非空 Entry ID。不要再按旧 REST 状态码判断成功。
@@ -42,3 +59,5 @@ WordPress 位于 CDN/反向代理后时，必须在服务器验证可信代理�
 前端填写测试资料后，进入 Forms → RFQ → Entries 核对八个字段（包括电话），以及原生来源与 IP。部署插件源码更新后不需要改数据库表结构，已有 `headless_gf_config` 选项继续使用；新增 Phone 时需补充 `fields.phone` 映射，本地 RFQ 为 `9`。修改表单或字段 ID 时同步修改选项和前端 `src/scripts/rfq.mjs` 的 mutation 输入；修改域名时更新来源白名单和 `PUBLIC_WORDPRESS_GRAPHQL_URL`，然后重新构建。浏览器需能访问并信任该端点，跨域预检由 WPGraphQL 处理；来源准入仍由本扩展在服务端检查。
 
 从项目根目录执行 `npm test`，以及 `php tests/wordpress-rfq.test.php`（PHP 需启用 mbstring）。真实通知邮件与生产可信代理应单独验收。
+
+人机验证隔离测试：每次独立执行 `php tests/wordpress-rfq.test.php <场景>`，场景包括 `blank`、`valid`、`missing-token`、`oversized-token`、`missing-hostname`、`invalid`、`expired`、`replayed`、`wrong-hostname`、`wrong-action`、`network-error`、`http-error`、`malformed`。测试模拟 Cloudflare，不调用真实 API；拒绝场景检查原生 resolver 未执行，停用与有效场景检查正常保存替身条目。真实域名上线需另验收 Token、预检、Entry 及通知。

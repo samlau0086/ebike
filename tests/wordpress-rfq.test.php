@@ -2,6 +2,26 @@
 /** 不加载 WordPress 的提交协议回归测试，不写入真实表单。 */
 define('ABSPATH', __DIR__);
 define('MINUTE_IN_SECONDS', 60);
+$verification_scenario = $argv[1] ?? '';
+if ($verification_scenario !== '') {
+    define('HEADLESS_GF_TURNSTILE_SECRET_KEY', $verification_scenario === 'blank' ? '  ' : 'test-secret');
+    if ($verification_scenario !== 'missing-hostname') define('HEADLESS_GF_TURNSTILE_HOSTNAME', 'localhost');
+}
+$verification_calls = 0;
+function wp_remote_post($url, $options) {
+    $GLOBALS['verification_calls']++;
+    check($url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify', '验证请求仅发往 Cloudflare Siteverify');
+    check($options['body'] === ['secret' => 'test-secret', 'response' => 'test-token'] && $options['timeout'] === 5, '服务端发送密钥与 Token 并限制超时');
+    $scenario = $GLOBALS['verification_scenario'];
+    if ($scenario === 'network-error') return new WP_Error('network', 'timeout', []);
+    return ['status' => $scenario === 'http-error' ? 500 : 200, 'body' => $scenario === 'malformed' ? 'not-json' : json_encode([
+        'success' => !in_array($scenario, ['invalid', 'expired', 'replayed'], true),
+        'hostname' => $scenario === 'wrong-hostname' ? 'evil.example' : 'localhost',
+        'action' => $scenario === 'wrong-action' ? 'comment' : 'rfq',
+    ])];
+}
+function wp_remote_retrieve_response_code($response) { return $response['status']; }
+function wp_remote_retrieve_body($response) { return $response['body']; }
 $settings = ['form_id' => 1, 'fields' => ['name' => 1, 'company' => 3, 'email' => 4, 'country' => 5, 'message' => 6, 'page_url' => 7, 'ip' => 8], 'allowed_origins' => ['http://localhost:4321']];
 $filters = []; $transients = [];
 function add_action(...$args) {}
@@ -58,6 +78,20 @@ $_POST = ['unrelated' => 'preserved'];
 $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
 $_SERVER['HTTP_X_FORWARDED_FOR'] = '8.8.8.8';
 $valid = ['name' => '测试用户', 'email' => 'rfq-test@example.com', 'company' => 'Test', 'country' => 'China', 'message' => '测试询价', 'page_url' => 'http://localhost:4321/contact/?q=%E4%B8%AD#form', 'product_interest' => 'Model A', 'quantity' => '500', 'ip' => '1.1.1.1'];
+if ($verification_scenario !== '') {
+    if ($verification_scenario !== 'missing-token') $_SERVER['HTTP_X_TURNSTILE_TOKEN'] = $verification_scenario === 'oversized-token' ? str_repeat('a', 2049) : 'test-token';
+    $result = send_test($valid);
+    if (in_array($verification_scenario, ['valid', 'blank'], true)) {
+        check(is_array($result) && $result['entryId'] === 100, '有效验证或停用时允许原生提交');
+    } else {
+        check($result instanceof WP_Error && $result->code === 'verification_failed', '验证失败时返回受控错误：' . $verification_scenario);
+        check(GFAPI::$inputs === null, '验证失败不调用原生 resolver、不写 Entry');
+    }
+    $no_remote = in_array($verification_scenario, ['blank', 'missing-token', 'missing-hostname', 'oversized-token'], true);
+    check($verification_calls === ($no_remote ? 0 : 1), '缺少配置或 Token 时不调用远程验证，其余请求仅验证一次');
+    check(in_array('X-Turnstile-Token', apply_filters('graphql_access_control_allow_headers', ['Content-Type']), true), '跨域允许验证 Header');
+    exit;
+}
 check(\HeadlessGravityForms\allowed_origin('https://evil.example') === false, '拒绝非白名单来源');
 $result = send_test($valid);
 check(is_array($result) && $result['entryId'] === 100, '通过原生 mutation 返回已保存条目');

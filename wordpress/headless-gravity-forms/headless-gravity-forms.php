@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Headless Gravity Forms Bridge
  * Description: 为 WPGraphQL Gravity Forms 原生提交增加来源限制、校验与服务端隐藏字段。
- * Version: 1.2.1
+ * Version: 1.3.0
  * Requires at least: 6.0
  * Requires PHP: 8.0
  */
@@ -32,6 +32,29 @@ function allowed_origin(string $url): bool {
 function failure(string $code, int $status): \WP_Error {
     // 不向匿名访客泄露表单结构、数据库错误或提交内容。
     return new \WP_Error($code, '无法提交询价，请检查填写内容或稍后重试。', ['status' => $status]);
+}
+
+add_filter('graphql_access_control_allow_headers', function ($headers) {
+    $headers[] = 'X-Turnstile-Token';
+    return array_unique($headers);
+});
+
+/** 沿用参考项目的 Siteverify、hostname 和 action 校验，不接受客户端关闭验证。 */
+function verify_turnstile(): bool {
+    $secret = defined('HEADLESS_GF_TURNSTILE_SECRET_KEY') ? trim((string) HEADLESS_GF_TURNSTILE_SECRET_KEY) : '';
+    if ($secret === '') return true;
+    $hostname = defined('HEADLESS_GF_TURNSTILE_HOSTNAME') ? trim((string) HEADLESS_GF_TURNSTILE_HOSTNAME) : '';
+    $token = $_SERVER['HTTP_X_TURNSTILE_TOKEN'] ?? '';
+    if ($hostname === '' || !is_string($token) || trim($token) === '' || strlen($token) > 2048) return false;
+    $response = wp_remote_post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+        'timeout' => 5,
+        'body' => ['secret' => $secret, 'response' => trim($token)],
+    ]);
+    if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) return false;
+    $result = json_decode(wp_remote_retrieve_body($response), true);
+    return is_array($result) && ($result['success'] ?? false) === true
+        && is_string($result['hostname'] ?? null) && hash_equals($hostname, $result['hostname'])
+        && is_string($result['action'] ?? null) && hash_equals('rfq', $result['action']);
 }
 
 // 包装扩展原生 submitGfForm，不注册独立 REST 路由，不影响其他表单。
@@ -127,6 +150,8 @@ function submit(array $data, string $request_origin, ?callable $resolver = null)
     }
     // 基础限流用于防止普通重复请求；生产环境还应在网关启用并发限流与防机器人保护。
     set_transient($rate_key, $count + 1, 10 * MINUTE_IN_SECONDS);
+    // 在调用原生 resolver 前强制验证，覆盖别名及 variables 等 GraphQL 提交形式。
+    if (!verify_turnstile()) return failure('verification_failed', 403);
     $message = [$values['message']];
     foreach (['product_interest' => 'Product interest', 'cooperation_type' => 'Cooperation type', 'quantity' => 'Estimated order quantity'] as $key => $label) {
         if ($values[$key] !== '') {
