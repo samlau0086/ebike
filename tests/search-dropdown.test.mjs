@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { buildSearchIndex } from '../src/data/search-index.mjs';
 import { normalizeQuery, searchContent } from '../src/data/search.mjs';
 import { createSearchLoader, initSearchDropdown, initSearchPage } from '../src/scripts/search.mjs';
@@ -7,6 +8,16 @@ import { createSearchLoader, initSearchDropdown, initSearchPage } from '../src/s
 const page = (title = 'Electric bike') => ({ lang: 'en', title, description: 'Daily commute', keywords: 'sku-123', url: '/product/bike/' });
 const tick = () => new Promise(resolve => setTimeout(resolve, 10));
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
+
+test('透明页头搜索面板不裁切联想列表，滚动与视口限高由列表承担', async () => {
+  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const panelRules = [...css.matchAll(/\.site-header-transparent\+\.search-panel\{([^}]+)\}/g)].map(match => match[1]);
+  assert.ok(panelRules.some(rule => /overflow:visible/.test(rule)));
+  assert.ok(panelRules.every(rule => !/overflow(?:-[xy])?:(?:auto|scroll|hidden|clip)/.test(rule)));
+  assert.match(css, /\.search-dropdown\{[^}]*overflow:auto/);
+  assert.match(css, /\.site-header-transparent\+\.search-panel \.search-dropdown\{[^}]*100dvh - 210px/);
+  assert.match(css, /@media\(max-width:680px\)\{\.site-header-transparent\+\.search-panel\{top:72px\}\.site-header-transparent\+\.search-panel \.search-dropdown\{[^}]*100dvh - 180px/);
+});
 
 test('构建索引收录实际产品、菜单分类和文章，中文共享后台原文且路径去重', () => {
   const products = [{ slug: '测试 bike', name: 'City 100', sku: 'HC100', description: 'City commute', gallery: [{ src: 'https://example.com/bike.jpg' }], catalogParameters: ['48V'] }];
