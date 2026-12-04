@@ -35,7 +35,7 @@ WordPress 位于 CDN/反向代理后时，必须在服务器验证可信代理�
 - 验证字段类型、文本长度、姓名、邮箱、字段映射及来源；提取后的业务数据最多 24,000 字节（非整个 GraphQL 请求限制）。仅支持当前文档所列简单字段，不支持分页、文件上传或验证码组件。
 - 基础限流每个 IP 10 分钟最多 10 次有效格式请求，使用加盐哈希键，不将原始 IP 写入限流键。Transient 计数不是原子锁；生产环境应增加网关并发限流和防机器人措施。
 - Gravity Forms 配置的通知仍会按原设置发送；接口成功意味着保存 Entry，不保证邮件最终送达。垃圾提交遵循 Gravity Forms 原生反垃圾处理。
-- GraphQL 请求即使返回 HTTP 200 也可能失败。扩展通过顶层 `errors` 返回 `origin_not_allowed`、`invalid_fields`、`invalid_page_url`、`rate_limited`、`invalid_form_configuration`、`validation_failed` 或 `submission_failed` 等错误码；前端还检查原生字段错误与非空 Entry ID。不要再按旧 REST 状态码判断成功。
+- GraphQL 请求即使返回 HTTP 200 也可能失败。来源、请求格式、配置或服务端异常通过顶层 `errors` 返回 `origin_not_allowed`、`invalid_fields`、`invalid_page_url`、`rate_limited`、`invalid_form_configuration`、`validation_failed` 或 `submission_failed` 等错误码；Gravity Forms 原生字段校验失败则保留在 `submitGfForm.errors { id message }`，前端向用户显示可修正的字段原因并检查非空 Entry ID。不要再按旧 REST 状态码判断成功。
 
 ## 验证与维护
 

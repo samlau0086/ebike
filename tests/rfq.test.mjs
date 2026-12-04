@@ -95,6 +95,10 @@ test('POST JSON 不携带登录凭证，只接受明确成功响应', async () =
   for (const result of [{ ok: false, data: { errors: [{ message: 'rate_limited' }] } }, { ok: true, data: {} }, { ok: true, data: { data: { submitGfForm: { errors: [{ id: 4, message: 'invalid' }], entry: null } } } }]) {
     await assert.rejects(submitRFQ('/submit', {}, async () => ({ ok: result.ok, json: async () => result.data })), /RFQ_SUBMISSION_FAILED/);
   }
+  await assert.rejects(
+    submitRFQ('/submit', {}, async () => ({ ok: true, json: async () => ({ data: { submitGfForm: { errors: [{ id: 4, message: 'The email address entered is invalid.' }], entry: null } } }) })),
+    error => error.code === 'validation_failed' && error.fieldErrors[0].id === 4,
+  );
   await assert.rejects(submitRFQ('/submit', {}, async () => { throw new Error('network'); }), /network/);
   await assert.rejects(submitRFQ('/submit', {}, async () => ({ ok: true, json: async () => { throw new Error('invalid JSON'); } })), /invalid JSON/);
   await assert.rejects(submitRFQ('/graphql', {}, async () => ({ ok: true, json: async () => ({ errors: [{ message: 'rate_limited' }] }) })), error => error.code === 'rate_limited');
@@ -151,6 +155,15 @@ test('提交期间禁用按钮、防重复；失败保留输入，成功清空�
     await handler(event);
     assert.equal(resets, 1);
     assert.match(status.textContent, /提交失败/);
+    delete form.dataset.rfqBound;
+    initRFQForms(root, async () => {
+      const error = new Error('RFQ_SUBMISSION_FAILED');
+      error.code = 'validation_failed';
+      error.fieldErrors = [{ id: 4, message: 'The email address entered is invalid.' }];
+      throw error;
+    });
+    await handler(event);
+    assert.equal(status.textContent, 'The email address entered is invalid.');
     assert.equal(button.textContent, '提交询价');
     assert.equal(page.value, root.defaultView.location.href);
   } finally { globalThis.FormData = originalFormData; }

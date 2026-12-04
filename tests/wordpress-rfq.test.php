@@ -85,8 +85,11 @@ foreach ([['email' => 'wrong'], ['name' => ''], ['company' => []], ['website' =>
 GFAPI::$prevent_ip = true;
 check(is_array(send_test($valid)) && GFAPI::$inputs['input_8'] === '', '遵守 Gravity Forms 禁止保存 IP 设置');
 GFAPI::$invalid = true;
-check(send_test($valid)->code === 'validation_failed', '遵守 Gravity Forms 校验失败');
+$validation = send_test($valid);
+check(is_array($validation) && $validation['errors'][0]['message'] === 'invalid', '保留 Gravity Forms 字段校验错误');
 GFAPI::$invalid = false;
+$missing_entry = \HeadlessGravityForms\submit($valid, 'http://localhost:4321', fn() => ['entryId' => null, 'errors' => null]);
+check($missing_entry->code === 'validation_failed', '无字段错误但缺少 Entry 时返回通用校验失败');
 $failed = \HeadlessGravityForms\submit($valid, 'http://localhost:4321', function () {
     check($_POST === [], '原生 resolver 不继承客户端 POST 状态');
     throw new Exception('test-only');

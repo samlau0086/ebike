@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Headless Gravity Forms Bridge
  * Description: 为 WPGraphQL Gravity Forms 原生提交增加来源限制、校验与服务端隐藏字段。
- * Version: 1.2.0
+ * Version: 1.2.1
  * Requires at least: 6.0
  * Requires PHP: 8.0
  */
@@ -184,7 +184,12 @@ function submit(array $data, string $request_origin, ?callable $resolver = null)
     if (is_wp_error($result)) {
         return failure('submission_failed', 503);
     }
-    if (!empty($result['errors']) || empty($result['entryId'])) {
+    // 原生字段校验错误属于 submitGfForm 的正常响应，保留字段 ID 与公开校验文案，
+    // 让前端能提示用户修正具体字段；无错误但没有 Entry 时才视为异常失败。
+    if (!empty($result['errors'])) {
+        return $result;
+    }
+    if (empty($result['entryId'])) {
         return failure('validation_failed', 422);
     }
     return $result;

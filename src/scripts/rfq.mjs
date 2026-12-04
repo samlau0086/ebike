@@ -27,7 +27,8 @@ export async function submitRFQ(endpoint, payload, fetcher = fetch) {
   const submission = result.data?.submitGfForm;
   if (!response.ok || result.errors?.length || submission?.errors?.length || !submission?.entry?.id) {
     const error = new Error('RFQ_SUBMISSION_FAILED');
-    error.code = result.errors?.[0]?.message || 'submission_failed';
+    error.code = result.errors?.[0]?.message || (submission?.errors?.length ? 'validation_failed' : 'submission_failed');
+    error.fieldErrors = submission?.errors || [];
     throw error;
   }
   return result;
@@ -59,9 +60,10 @@ export function initRFQForms(root = document, submit = submitRFQ) {
         status.textContent = zh ? '询价已提交，我们会尽快与您联系。' : 'Thank you! Your enquiry has been submitted. Our team will contact you soon.';
       } catch (error) {
         status.setAttribute('data-error', '');
-        status.textContent = error.code === 'rate_limited'
+        const fieldMessage = error.fieldErrors?.find(item => item?.message)?.message;
+        status.textContent = fieldMessage || (error.code === 'rate_limited'
           ? (zh ? '提交过于频繁，请稍后再试。' : 'Too many requests. Please try again later.')
-          : (zh ? '提交失败，请检查填写内容后重试；也可通过邮箱联系我们。' : 'Submission failed. Check your details and try again, or contact us by email.');
+          : (zh ? '提交失败，请检查填写内容后重试；也可通过邮箱联系我们。' : 'Submission failed. Check your details and try again, or contact us by email.'));
       } finally {
         page.value = root.defaultView.location.href;
         delete form.dataset.submitting;
