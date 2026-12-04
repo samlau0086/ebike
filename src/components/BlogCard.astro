@@ -1,0 +1,10 @@
+---
+const { post } = Astro.props;
+---
+<article class="blog-card" data-blog-card data-slug={post.slug}>
+  <a href={post.href} class="blog-card-image" tabindex="-1" aria-hidden="true">
+    {post.image ? <img src={post.image.src} alt="" width="720" height="480" loading="lazy" /> : <div class="blog-image-empty">HANCHI<span>JOURNAL & INSIGHTS</span></div>}
+  </a>
+  {post.date && <time datetime={post.date}>{post.dateLabel}</time>}
+  <h2><a href={post.href}>{post.title}</a></h2>
+</article>

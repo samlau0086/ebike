@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import RFQModal from '../../components/RFQModal.astro';
+import BlogCard from '../../components/BlogCard.astro';
+import BlogSidebar from '../../components/BlogSidebar.astro';
+import { getPosts, relatedPosts } from '../../data/blog.mjs';
+import '../../styles.css';
+import '../../styles/blog.css';
+export async function getStaticPaths() {
+  const posts = await getPosts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
+  return posts.map((post, index) => ({ params: { slug: post.slug }, props: { post, previous: posts[index + 1], next: posts[index - 1], recommended: posts.filter(item => item.slug !== post.slug).slice(0, 6), related: relatedPosts(posts, post) } }));
+}
+const { post, previous, next, recommended, related } = Astro.props;
+---
+<BaseLayout title={`${post.title} | Hanchi Blog`} description={post.excerpt || post.title}>
+  <meta slot="head" property="og:title" content={post.title} />
+  <meta slot="head" property="og:type" content="article" />
+  <meta slot="head" property="og:description" content={post.excerpt || post.title} />
+  {post.image && <meta slot="head" property="og:image" content={post.image.src} />}
+  <Header />
+  <main class="blog-page blog-detail">
+    <div class="blog-layout container">
+      <article class="blog-article">
+        <h1>{post.title}</h1>
+        <div class="blog-meta">{post.date && <time datetime={post.date}>◷ {post.dateLabel}</time>}{post.author && <span>Author: {post.author}</span>}</div>
+        <div class="blog-prose" set:html={post.content} />
+        <nav class="blog-adjacent" aria-label="Adjacent articles">
+          {previous && <a href={previous.href}><strong>Prev</strong> {previous.title}</a>}
+          {next && <a href={next.href}><strong>Next</strong> {next.title}</a>}
+        </nav>
+        <div class="blog-share"><a href="/blog/">← All articles</a><button type="button" data-blog-share>Share article ↗</button><span data-share-status role="status" aria-live="polite"></span></div>
+      </article>
+      <BlogSidebar posts={recommended} tags={post.tags} />
+    </div>
+    {related.length > 0 && <section class="blog-related container"><h2>RELATED ARTICLES</h2><div class="blog-related-grid">{related.map(item => <BlogCard post={item} />)}</div></section>}
+    <div class="blog-tools"><a href="/blog/" aria-label="Back to all articles">←<span>BACK</span></a><button type="button" data-rfq-open aria-label="Contact Hanchi">✉<span>CONTACT</span></button><a href="#top" data-blog-top aria-label="Back to top">↑<span>TOP</span></a></div>
+  </main>
+  <Footer /><RFQModal />
+</BaseLayout>
+<script>
+  document.querySelector('[data-blog-top]')?.addEventListener('click', event => { event.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); });
+  document.querySelector('[data-blog-share]')?.addEventListener('click', async () => {
+    const status = document.querySelector('[data-share-status]');
+    try { await navigator.clipboard.writeText(window.location.href); if (status) status.textContent = 'Link copied.'; }
+    catch { if (status) status.textContent = 'Copy the article URL from your address bar to share.'; }
+  });
+</script>

@@ -1,0 +1,15 @@
+---
+const { posts = [], tags = [] } = Astro.props;
+---
+<aside class="blog-sidebar" aria-label="Blog search and recommended articles">
+  <form class="blog-search" action="/blog/" role="search">
+    <label class="sr-only" for="blog-search">Search articles</label>
+    <input id="blog-search" name="q" type="search" maxlength="120" placeholder="Search" />
+    <button type="submit" aria-label="Search articles"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+  </form>
+  {tags.length > 0 && <div class="blog-tags" aria-label="Article tags">{tags.map(tag => <a href={`/blog/?tag=${encodeURIComponent(tag.slug)}`}>{tag.name}</a>)}</div>}
+  <section class="blog-recommended">
+    <h2>RECOMMENDED NEWS</h2>
+    {posts.length ? <ul>{posts.map(post => <li><a href={post.href}>{post.title}</a>{post.date && <time datetime={post.date}>{post.dateLabel}</time>}</li>)}</ul> : <p>New stories are on the way.</p>}
+  </section>
+</aside>

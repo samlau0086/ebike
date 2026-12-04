@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import RFQModal from '../../components/RFQModal.astro';
+import BlogCard from '../../components/BlogCard.astro';
+import BlogSidebar from '../../components/BlogSidebar.astro';
+import { getPosts, blogHeroImage } from '../../data/blog.mjs';
+import '../../styles.css';
+import '../../styles/blog.css';
+const posts = await getPosts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
+const index = posts.map(({ slug, title, excerpt, tags }) => ({ slug, title, excerpt, tags }));
+---
+<BaseLayout title="Blog & News | Hanchi" description="Explore Hanchi news, electric mobility insights and stories from manufacturing to global markets.">
+  <Header transparent />
+  <main class="blog-page">
+    <section class="blog-hero" aria-labelledby="blog-title">
+      <img src={blogHeroImage} alt="" width="2200" height="1200" fetchpriority="high" />
+      <div class="blog-hero-label"><h1 id="blog-title">NEWS & INSIGHTS</h1><p>The Hanchi journal</p></div>
+    </section>
+    <div class="blog-layout container" data-blog-list>
+      <section aria-label="All articles" class="blog-list-content">
+        <div class="blog-filter-status" data-blog-status hidden><p role="status" aria-live="polite" data-blog-count></p><a href="/blog/">Clear filters ↗</a></div>
+        <div class="blog-grid">{posts.map(post => <BlogCard post={post} />)}</div>
+        <div class="blog-empty" data-blog-empty hidden={posts.length > 0}><h2>{posts.length ? 'No matching articles' : 'Our next chapter is on its way.'}</h2><p>{posts.length ? 'Try another keyword or clear your filters.' : 'Check back for news and insights from Hanchi.'}</p></div>
+        <nav class="blog-pagination" data-blog-pagination aria-label="Article pages" hidden></nav>
+        <noscript><p>All published articles are shown. Enable JavaScript to search, filter and paginate.</p></noscript>
+      </section>
+      <BlogSidebar posts={posts.slice(0, 6)} />
+    </div>
+    <script type="application/json" id="blog-index" set:html={JSON.stringify(index).replace(/</g, '\u003c')} />
+  </main>
+  <Footer /><RFQModal />
+</BaseLayout>
+<script>
+  import { initBlogList } from '../../scripts/blog.mjs';
+  initBlogList();
+</script>
