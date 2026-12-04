@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import RFQModal from '../../components/RFQModal.astro';
+import BlogCard from '../../components/BlogCard.astro';
+import BlogHero from '../../components/BlogHero.astro';
+import { getPosts } from '../../data/blog.mjs';
+import '../../styles.css';
+import '../../styles/blog.css';
+
+export async function getStaticPaths() {
+  const posts = await getPosts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
+  const categories = new Map(posts.flatMap(post => post.categories).map(category => [category.href, category]));
+  return [...categories.values()].map(category => ({
+    params: { slug: category.href.slice('/category/'.length, -1) },
+    props: { category, posts: posts.filter(post => post.categories.some(item => item.href === category.href)) },
+  }));
+}
+const { category, posts } = Astro.props;
+---
+<BaseLayout title={`${category.name} | Hanchi Blog`} description={`Explore ${category.name} articles from Hanchi.`}>
+  <Header transparent />
+  <main class="blog-page">
+    <BlogHero heading title={category.name} />
+    <section class="container" aria-label={category.name}>
+      <p><a href="/blog/">← All articles</a></p>
+      <div class="blog-grid">{posts.map(post => <BlogCard post={post} />)}</div>
+    </section>
+  </main>
+  <Footer /><RFQModal />
+</BaseLayout>

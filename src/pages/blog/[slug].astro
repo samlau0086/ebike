@@ -25,7 +25,7 @@ const commentsEndpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https:
   <Header transparent={post.banner.transparentHeader} />
   <main class="blog-page blog-detail">
     <BlogHero image={post.banner.image} title={post.banner.title} subtitle={post.banner.subtitle} />
-    {!post.banner.transparentHeader && <BlogBreadcrumb title={post.title} />}
+    {!post.banner.transparentHeader && <BlogBreadcrumb title={post.title} categories={post.categories} />}
     <div class="blog-layout container">
       <article class="blog-article">
         <h1>{post.title}</h1>
@@ -53,7 +53,7 @@ const commentsEndpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https:
       <BlogSidebar posts={recommended} tags={post.tags} />
     </div>
     {related.length > 0 && <section class="blog-related container"><h2>RELATED ARTICLES</h2><div class="blog-related-grid">{related.map(item => <BlogCard post={item} />)}</div></section>}
-    {post.banner.transparentHeader && <BlogBreadcrumb title={post.title} bottom />}
+    {post.banner.transparentHeader && <BlogBreadcrumb title={post.title} categories={post.categories} bottom />}
   </main>
   <Footer /><RFQModal />
 </BaseLayout>

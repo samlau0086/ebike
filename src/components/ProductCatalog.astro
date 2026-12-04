@@ -4,13 +4,17 @@ import Header from './Header.astro';
 import Footer from './Footer.astro';
 import RFQModal from './RFQModal.astro';
 import { getProductCatalog } from '../data/product-catalog.mjs';
+import { withAssignedProductCategories } from '../data/product-categories.mjs';
+import { getCategoryContent } from '../data/category-content.mjs';
 import '../styles.css';
 import '../styles/product-catalog.css';
 const { lang = 'en', categoryHref } = Astro.props;
 const zh = lang === 'zh';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 // 开发模式不持有路由 props 快照，确保短缓存到期后能读取后台新内容。
-const { products, categories } = (!import.meta.env.DEV && Astro.props.catalogData) || await getProductCatalog(endpoint, lang);
+let catalogData = (!import.meta.env.DEV && Astro.props.catalogData) || await getProductCatalog(endpoint, lang);
+if (import.meta.env.DEV && Astro.props.includeAssignedCategories) catalogData = withAssignedProductCategories(catalogData, await getCategoryContent(endpoint));
+const { products, categories } = catalogData;
 const selectedCategory = categories.find(category => category.href === categoryHref);
 const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;
 const defaults = { heroTitle: zh ? '探索出行产品' : 'Move toward what’s next.', description: zh ? '探索适合不同市场需求的两轮出行产品。' : 'Explore two-wheel mobility for the needs of your market.', introTitle: zh ? '为您的市场寻找合适的车型' : 'FIND THE RIGHT FIT FOR YOUR MARKET', introDescription: zh ? '浏览车型及主要参数，联系我们讨论产品配置。' : 'Explore our models and key specifications, then talk to us about your requirements.' };

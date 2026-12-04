@@ -5,7 +5,7 @@ const { product: p } = Astro.props;
 ---
 <article class:list={['product-detail', { 'product-detail-transparent': p.transparentHeader }]} data-product-detail>
   <section class="product-stage" style={`--product-background:${p.background}`} aria-label={`${p.name} gallery`}>
-    {!p.transparentHeader && <ProductBreadcrumb name={p.name} />}
+    {!p.transparentHeader && <ProductBreadcrumb name={p.name} categories={p.categories} />}
     <div class="product-gallery" tabindex="0" aria-label="Product images; use left and right arrow keys">
       {p.gallery.length ? <img class="product-main-image" data-main-image src={p.gallery[0].src} alt={p.gallery[0].alt} fetchpriority="high" width="1400" height="1000" /> : <div class="product-image-empty">{p.name}</div>}
       <button class="gallery-arrow gallery-prev" data-gallery-prev aria-label="Previous product image" hidden={p.gallery.length < 2}>←</button>
@@ -25,7 +25,7 @@ const { product: p } = Astro.props;
   {p.groups.length > 0 && <section class="container product-specifications" id="specifications"><div class="product-spec-visual"><div class="eyebrow">BUILT INTO EVERY DETAIL</div><h2>Specifications.</h2>{p.specificationImage && <img src={p.specificationImage.src} alt={p.specificationImage.alt} width="900" height="1000" loading="lazy" />}</div><div class="product-spec-groups">{p.groups.map((group, index) => <details open={index === 0}><summary>{group.title}<span aria-hidden="true">+</span></summary><dl>{group.rows.map(row => <div><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></details>)}</div></section>}
   {p.features.length > 0 && <section class="product-features" aria-label="Product features">{p.features.map((item, index) => <div class:list={['product-feature', { 'is-reversed': item.direction === 'image_right' }]}><img src={item.image.src} alt={item.image.alt} width="1200" height="900" loading="lazy" /><div class="product-feature-copy"><span class="product-feature-number">{String(index + 1).padStart(2, '0')} / DETAILS THAT MATTER</span><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}</div></div>)}</section>}
   {p.videoUrl && <section class="container product-video"><div class="eyebrow">A CLOSER LOOK</div><h2>See {p.name} in motion.</h2><video controls playsinline preload="none" poster={p.videoPoster?.src} aria-label={`${p.name} product video`} src={p.videoUrl}>Your browser does not support video. <a href={p.videoUrl}>Download the video</a></video></section>}
-  {p.transparentHeader && <ProductBreadcrumb name={p.name} bottom />}
+  {p.transparentHeader && <ProductBreadcrumb name={p.name} categories={p.categories} bottom />}
   <section class="product-cta"><div class="container"><div><div class="eyebrow">LET’S TALK MOBILITY</div><h2>Your next move starts here.</h2><p>Discuss model configurations, your market and order requirements.</p></div><button class="btn btn-accent" data-rfq-open data-product={p.name}>Request for a Quote <span>↗</span></button></div></section>
   <script type="application/json" data-product-gallery set:html={JSON.stringify({ gallery: p.gallery, colors: p.colors }).replace(/</g, '\\u003c')} />
 </article>

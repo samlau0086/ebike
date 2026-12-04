@@ -1,6 +1,7 @@
 ---
-const { name, bottom = false } = Astro.props;
+const { name, categories = [], bottom = false } = Astro.props;
+const category = categories[0];
 ---
 <nav class:list={['container', 'product-breadcrumb', { 'product-breadcrumb-bottom': bottom }]} aria-label="Breadcrumb">
-  <a href="/">Home</a><span aria-hidden="true">/</span><a href="/products/">Products</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+  <a href="/">Home</a><span aria-hidden="true">/</span><a href={category?.href || '/products/'}>{category?.name || 'Products'}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
 </nav>

@@ -21,3 +21,17 @@ export function productCategoryPaths(categories) {
   }
   return [...paths.values()];
 }
+
+// 只补齐详情分类入口；已有菜单分类继续采用原有归类规则。
+export function withAssignedProductCategories(catalog, content = new Map()) {
+  const categories = new Map(catalog.categories.map(category => [category.href, category]));
+  for (const product of catalog.products) {
+    for (const category of product.categories || []) {
+      if (!categories.has(category.href)) categories.set(category.href, {
+        ...category, ...content.get(category.id), key: `assigned-${category.slug}`,
+        slugs: catalog.products.filter(item => item.categories?.some(term => term.href === category.href)).map(item => item.slug),
+      });
+    }
+  }
+  return { ...catalog, categories: [...categories.values()] };
+}

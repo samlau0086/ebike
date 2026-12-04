@@ -14,6 +14,7 @@ export function productsQuery(withAcf = true, withTransparentHeader = true, omit
   return `query ProductDetails($after: String) {
     products(first: 100, after: $after) {
       nodes { slug name shortDescription image { ${media} }
+        productCategories(first: 100) { nodes { id slug name uri } }
         galleryImages(first: 100) { nodes { ${media} } }
         ${types.map(type => `... on ${type} { sku ${withAcf ? `hanchiProductDetail { ${withTransparentHeader ? 'transparentHeader' : ''} ${detailFields(omitted)} }` : ''} }`).join('\n')}
       }
@@ -34,6 +35,18 @@ export function plainText(value) {
   return typeof value === 'string' ? value.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#0*39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim() : '';
 }
 const list = value => Array.isArray(value) ? value : [];
+
+// 分类链接限定为站内路由，保留后台分类的父子路径。
+export function normalizeCategories(connection, base) {
+  return list(connection?.nodes).filter(item => typeof item?.slug === 'string' && item.slug && !/[/?#\\]|^\.{1,2}$/.test(item.slug) && plainText(item.name)).map(item => {
+    const uri = typeof item.uri === 'string' ? item.uri : '';
+    const path = uri.startsWith(base) ? uri.slice(base.length).replace(/\/$/, '') : '';
+    const validPath = path && path.split('/').every(segment => {
+      try { return segment && !/[/?#\\]|^\.{1,2}$/.test(decodeURIComponent(segment)); } catch { return false; }
+    });
+    return { id: item.id, slug: item.slug, name: plainText(item.name), href: `${base}${validPath ? path : encodeURIComponent(item.slug)}/` };
+  });
+}
 const color = value => /^#[0-9a-f]{6}$/i.test(value || '') ? value : '';
 function image(value, fallback) {
   const item = value?.node || value;
@@ -62,6 +75,7 @@ export function normalizeProduct(node) {
   const colors = list(acf.colors).map(item => ({ specificationTitle: plainText(item.specificationTitle) || 'Available specifications', name: plainText(item.name), swatch: color(item.swatch), images: images(item.images, name) })).filter(item => item.name);
   return {
     slug: node.slug, name, sku: plainText(node.sku), description: plainText(node.shortDescription),
+    categories: normalizeCategories(node.productCategories, '/product-category/'),
     tagline: plainText(acf.tagline), background: color(acf.heroBackground) || '#eef0ed',
     transparentHeader: acf.transparentHeader === true,
     gallery: gallery.length ? gallery : colors.flatMap(item => item.images).slice(0, 20), colors,

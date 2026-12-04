@@ -61,6 +61,7 @@ npm run build
 - `/search/` — 英文搜索结果页
 - `/blog/` — 英文 Blog 列表，支持关键词搜索、标签筛选及每页六篇分页
 - `/blog/{slug}/` — WordPress 已公开文章的英文详情页
+- `/category/{slug}/` — 已公开文章所属分类的英文归档页，支持层级路径
 - `/zh/` — 中文首页；产品、定制、关于、联系页面使用对应的 `/zh/` 前缀
 - `/zh/search/` — 中文搜索结果页
 
@@ -84,6 +85,8 @@ npm run preview
 
 ## 产品详情与 ACF
 
+产品详情 breadcrumb 使用 WooCommerce 实际分配的第一个分类，展示为 `Home / 产品类目 / 产品标题`；未分配分类时仍显示 `Home / Products / 产品标题`。多分类按 GraphQL 返回顺序取第一项，不推断主分类。为避免分类链接失效，未在菜单中配置但已分配给产品的分类也生成静态分类页，按 WooCommerce 实际归属展示产品；已有菜单分类继续沿用菜单归类规则，产品目录的筛选规则不变。
+
 产品根字段新增透明页头开关：ACF 名称 `transparent_header`，GraphQL 名称 `transparentHeader`，True / False 类型，默认关闭。开启后页头在顶部透明，滚动恢复正常背景，面包屑移至底部询价区块之前并居中；关闭时面包屑在页头下方居中。已有字段组只需补充此字段并启用 Show in GraphQL，未补充时会警告并保留旧 ACF 内容、按关闭处理。生产内容变更后需重新构建。具体定义见 [ACF 文档](docs/ACF-PRODUCT-DETAIL.md)。
 
 详情页参考用户提供的 TAILG 产品页结构，沿用瀚驰品牌：主视觉图集、名称与产品规格、核心参数、细节图带、分组规格、卖点图文、视频及询价入口。图集支持缩略图、箭头、键盘及规格切换；规格 Tab 选中后不在旁边重复显示规格名称，保留选中样式、规格标题与图集切换。参数分组采用原生折叠面板。询价弹窗会预填当前车型，并通过下述桥接插件投递至 Gravity Forms。
@@ -100,7 +103,7 @@ npm run preview
 
 文章详情顶部复用列表的大图 Banner 与错位标题块，支持每篇文章设置图片、标题、副标题及 `transparent_header` 开关，默认开启透明导航，滚动或展开菜单后恢复白底；关闭时 Banner 在白底导航下方。原生文章标题仍为正文唯一 H1。字段定义和操作步骤见 [Blog Banner ACF 文档](docs/ACF-BLOG-BANNER.md)，可直接导入 [ACF JSON](docs/acf-blog-banner.json)。未导入字段组时警告并使用默认横幅；其他查询错误仍终止构建。修改后台后须重新构建；列表 Banner 配置保持不变。
 
-文章详情页提供 `Home / Blog / 当前文章` breadcrumb：关闭透明页头时显示在 Banner 下方、正文内容上方；开启透明页头时显示在详情页底部、相关文章之后。当前文章标题作为不可点击的当前位置。
+文章详情页提供 `Home / 文章类目 / 当前文章` breadcrumb，使用 WordPress 实际分配的第一个分类；未分配分类时回退为 `Home / Blog / 当前文章`。多分类按 GraphQL 返回顺序取第一项；WordPress 默认的 Uncategorized 若仍分配给文章，也作为实际分类展示。分类链接指向 `/category/{slug}/` 静态归档页，展示直接分配该分类的公开文章，关闭 JavaScript 也能查看。关闭透明页头时 breadcrumb 显示在 Banner 下方、正文内容上方；开启时显示在详情页底部、相关文章之后。当前文章标题作为不可点击的当前位置。修改分类或归属后需重新构建并部署。
 
 文章详情页不显示右下角 BACK／CONTACT／TOP 悬浮工具栏；返回列表与分享入口保留在正文下方，联系入口使用全站导航。MU 投票插件部署时，除复制 `hanchi-blog-votes` 子目录外，还必须将 `wordpress/hanchi-blog-votes-loader.php` 放入 `wp-content/mu-plugins/` 根目录；WordPress 不会自动扫描子目录。若插件已放入子目录但接口缺失，通常就是缺少此加载入口。
 
@@ -160,6 +163,8 @@ WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 
 `npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理、Mega Menu 交互，以及产品数据归一化、查询降级、安全 URL、JSON-LD、ACF 字段唯一性和图集交互；透明页头测试覆盖顶部、下滚、回顶、页面恢复及关闭时不监听滚动。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
 
 `tests/cached-loader.test.mjs` 覆盖目录请求合并、端点隔离、失败重试、开发缓存到期、构建快照复用、双语菜单隔离及分类横幅预加载接线。
+
+`tests/breadcrumb.test.mjs` 覆盖文章／产品原生分类查询、分类顺序与层级路径、安全链接、空分类回退接线、上下两种 breadcrumb 位置，以及补齐产品分类路由时保留已有菜单规则。
 
 ## Git 版本管理
 

@@ -1,5 +1,5 @@
 import sanitizeHtml from 'sanitize-html';
-import { plainText, safeUrl } from './products.mjs';
+import { plainText, safeUrl, normalizeCategories } from './products.mjs';
 export { filterPosts, paginatePosts } from './blog-filter.mjs';
 
 export const blogHeroImage = 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=2200&q=85';
@@ -34,6 +34,7 @@ export function normalizePost(node) {
     excerpt: plainText(node.excerpt), content: sanitizeArticle(node.content),
     date, dateLabel: date && Number.isFinite(Date.parse(date)) ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(date)) : '',
     author: plainText(node.author?.node?.name),
+    categories: normalizeCategories(node.categories, '/category/'),
     banner: normalizeBlogBanner(node.hanchiBlogBanner),
     image: safeUrl(media?.sourceUrl) ? { src: safeUrl(media.sourceUrl), alt: plainText(media.altText) || plainText(node.title) } : null,
     tags: (node.tags?.nodes || []).filter(tag => tag?.slug && tag?.name).map(tag => ({ slug: tag.slug, name: plainText(tag.name) })),
@@ -49,6 +50,7 @@ export async function fetchPosts(endpoint, fetcher = fetch) {
       body: JSON.stringify({ query: `query BlogPosts($after: String) {
         posts(first: 100, after: $after, where: { status: PUBLISH, orderby: { field: DATE, order: DESC } }) {
           nodes { databaseId slug title excerpt content date author { node { name } }
+            categories(first: 100) { nodes { id slug name uri } }
             featuredImage { node { sourceUrl altText } } tags(first: 100) { nodes { slug name } }
             ${withAcf ? 'hanchiBlogBanner { bannerImage { node { sourceUrl } } bannerTitle bannerSubtitle transparentHeader }' : ''} }
           pageInfo { hasNextPage endCursor }

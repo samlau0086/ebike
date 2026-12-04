@@ -1,13 +1,14 @@
 ---
 import ProductCatalog from '../../components/ProductCatalog.astro';
 import { getProductCatalog } from '../../data/product-catalog.mjs';
-import { productCategoryPaths } from '../../data/product-categories.mjs';
+import { productCategoryPaths, withAssignedProductCategories } from '../../data/product-categories.mjs';
+import { getCategoryContent } from '../../data/category-content.mjs';
 
 export async function getStaticPaths() {
   const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
-  const catalogData = await getProductCatalog(endpoint);
+  const catalogData = withAssignedProductCategories(await getProductCatalog(endpoint), await getCategoryContent(endpoint));
   return productCategoryPaths(catalogData.categories).map(path => ({ ...path, props: { ...path.props, catalogData } }));
 }
 const { categoryHref, catalogData } = Astro.props;
 ---
-<ProductCatalog categoryHref={categoryHref} catalogData={catalogData} />
+<ProductCatalog categoryHref={categoryHref} catalogData={catalogData} includeAssignedCategories />

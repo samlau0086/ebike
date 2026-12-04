@@ -98,7 +98,7 @@ test('目录与详情使用缓存入口，首屏分类横幅预加载', async ()
   const detail = await readFile(new URL('../src/pages/product/[slug].astro', import.meta.url), 'utf8');
   const route = await readFile(new URL('../src/pages/product-category/[...slug].astro', import.meta.url), 'utf8');
   assert.match(catalog, /\(!import\.meta\.env\.DEV && Astro\.props\.catalogData\) \|\| await getProductCatalog\(endpoint, lang\)/);
-  assert.match(route, /const catalogData = await getProductCatalog\(endpoint\)/);
+  assert.match(route, /withAssignedProductCategories\(await getProductCatalog\(endpoint\), await getCategoryContent\(endpoint\)\)/);
   assert.match(route, /props: \{ \.\.\.path\.props, catalogData \}/);
   assert.match(detail, /await getProducts\(/);
   assert.match(catalog, /<link slot="head" rel="preload" as="image" href=\{bannerImage\} fetchpriority="high"/);
