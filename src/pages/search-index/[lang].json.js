@@ -1,7 +1,7 @@
 import { getSearchIndex } from '../../data/search-index.mjs';
 
 export function getStaticPaths() {
-  return ['en', 'zh'].map(lang => ({ params: { lang } }));
+  return ['en', 'zh', 'hi', 'pt'].map(lang => ({ params: { lang } }));
 }
 
 export async function GET({ params }) {

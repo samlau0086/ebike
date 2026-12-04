@@ -4,10 +4,12 @@ import SearchDropdown from './SearchDropdown.astro';
 import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
 const { lang = 'en', transparent = false } = Astro.props;
 const zh = lang === 'zh';
+const localized = ['zh', 'hi', 'pt'].includes(lang);
+const prefix = localized ? `/${lang}` : '';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 const nav = await getPrimaryMenu(endpoint, lang);
 const productsMenu = nav.find(item => mapMenuUrl(item.url, endpoint) === '/products/' && item.children.length > 0);
-const searchPath = zh ? '/zh/search/' : '/search/';
+const searchPath = `${prefix}/search/`;
 const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'] : ['Electric Bicycles', 'Electric Two-Wheelers', 'Motorcycles', 'OEM'];
 ---
 <header class:list={['site-header', { 'site-header-transparent': transparent }]} data-transparent-header={transparent ? '' : undefined}>

@@ -213,7 +213,7 @@ WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 
 
 ## 多语言
 
-Astro i18n 以英文为默认语言，URL 无前缀，中文使用 `/zh/`。新增语言时，在 `astro.config.mjs` 添加语言代码，并创建相应本地化路由和翻译内容。询价字段名和提交数据键应在不同语言间保持一致；搜索组件通过 `lang` 切换文案与索引。
+Astro i18n 以英文为默认语言（URL 无前缀），中文使用 `/zh/`，Hindi 使用 `/hi/`，Portuguese 使用 `/pt/`。询价字段名和提交数据键应在不同语言间保持一致；搜索索引按语言代码生成。Hindi 与 Portuguese 的完整页面翻译及语言切换入口仍待补齐；WordPress 产品、分类及文章内容沿用后台原文。
 
 ## 文案采用的公司事实
 

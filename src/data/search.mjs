@@ -16,6 +16,13 @@ export const searchPages = [
   { lang: 'zh', title: '联系我们', url: '/zh/contact/', description: '提交目标市场、产品需求与采购计划，与瀚驰团队沟通报价和合作事宜。', keywords: '联系 询价 报价 采购 邮箱 电话 RFQ' },
 ];
 
+// 新增语言暂复用英文页面内容，避免把尚未翻译的内容伪装成已本地化文案。
+for (const lang of ['hi', 'pt']) {
+  for (const page of searchPages.filter(item => item.lang === 'en' && !item.url.startsWith('/products/'))) {
+    searchPages.push({ ...page, lang, url: `/${lang}${page.url}` });
+  }
+}
+
 export const normalizeQuery = query => typeof query === 'string' ? query.trim().slice(0, 120) : '';
 
 export function searchContent(query, lang = 'en', pages = searchPages) {
