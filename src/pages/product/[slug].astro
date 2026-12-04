@@ -4,10 +4,10 @@ import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import RFQModal from '../../components/RFQModal.astro';
 import ProductDetail from '../../components/ProductDetail.astro';
-import { fetchProducts, productJsonLd } from '../../data/products.mjs';
+import { getProducts, productJsonLd } from '../../data/products.mjs';
 import '../../styles.css';
 export async function getStaticPaths() {
-  const products = await fetchProducts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
+  const products = await getProducts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
   return products.map(product => ({ params: { slug: product.slug }, props: { product } }));
 }
 const { product } = Astro.props;

@@ -1,3 +1,5 @@
+import { createCachedLoader } from './cached-loader.mjs';
+
 const media = 'sourceUrl altText';
 const detailFields = (omitted = new Set()) => `tagline heroBackground ${omitted.has('catalogParameters') ? '' : 'catalogParameters'}
   colors { ${omitted.has('specificationTitle') ? '' : 'specificationTitle'} name swatch images(first: 20) { nodes { ${media} } } }
@@ -121,6 +123,8 @@ export async function fetchProducts(endpoint, fetcher = fetch, warn = console.wa
   }
   return [...products.values()];
 }
+
+export const getProducts = createCachedLoader(endpoint => fetchProducts(endpoint));
 
 export function productJsonLd(product) {
   return JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: product.name,

@@ -28,6 +28,8 @@ Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构
 
 分类横幅正文读取 WooCommerce 产品分类原生 Description；横幅图片和介绍区标题、说明使用分类 ACF，未配置各字段时分别使用原有默认值。菜单二级项必须关联真实产品分类，分类页面及目录筛选才能读取分类内容；全部产品使用默认值。字段表与导入方法见 [产品分类 ACF 文档](docs/ACF-PRODUCT-CATEGORY.md)，可导入 [字段组 JSON](docs/acf-product-category.json)。字段组未注册时保留原生描述并使用默认 ACF 内容。修改后台后须重新构建。默认横幅仍为临时远程图片，上线前须替换为获批准素材。
 
+产品目录与分类页参考 belaroprecision 的目录快照方式：产品、分类内容及菜单按 GraphQL 端点缓存 Promise，合并并发请求；同一次静态构建复用数据，产品详情也复用产品快照。分类路由生成时并行读取三类数据，并通过 props 交给页面，避免先等待菜单、再查询产品的串行开销。失败的请求立即移除缓存，下次读取可以重试，不使用旧数据掩盖错误。开发服务器成功读取后缓存 30 秒，到期后的首次访问重新查询，后台改动无需重启即可更新；生产内容变更仍须重新构建。分类横幅通过 HTML head 中的高优先级图片预加载提前请求，其余产品图片保持懒加载。缓存只存在于 Node.js 进程，不向浏览器暴露新的接口，不改变静态部署、分类筛选或分页规则。
+
 ## WordPress 菜单配置
 
 在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
@@ -145,6 +147,8 @@ npm run build
 WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 8.0+ 和 mbstring）；这是隔离测试，不写真实 Entries。RFQ 的 Node.js 回归覆盖字段保留、隐藏信息、异常响应、重复提交、成功清空及失败保留，以及电话格式化、区号联动与 Phone 字段映射。PHP 测试包含电话 JSON 校验、空可选值及旧配置兼容；上线前还应实际提交并在 WordPress Entries 中核对字段，以及单独验收邮件送达。
 
 `npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理、Mega Menu 交互，以及产品数据归一化、查询降级、安全 URL、JSON-LD、ACF 字段唯一性和图集交互；透明页头测试覆盖顶部、下滚、回顶、页面恢复及关闭时不监听滚动。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
+
+`tests/cached-loader.test.mjs` 覆盖目录请求合并、端点隔离、失败重试、开发缓存到期、构建快照复用、双语菜单隔离及分类横幅预加载接线。
 
 ## Git 版本管理
 

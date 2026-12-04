@@ -1,4 +1,5 @@
 import { plainText, safeUrl } from './products.mjs';
+import { createCachedLoader } from './cached-loader.mjs';
 
 export async function fetchCategoryContent(endpoint, fetcher = fetch, warn = console.warn) {
   let withAcf = true;
@@ -32,3 +33,5 @@ export async function fetchCategoryContent(endpoint, fetcher = fetch, warn = con
   }
   return categories;
 }
+
+export const getCategoryContent = createCachedLoader(endpoint => fetchCategoryContent(endpoint));

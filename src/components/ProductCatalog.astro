@@ -3,22 +3,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import RFQModal from './RFQModal.astro';
-import { fetchProducts } from '../data/products.mjs';
-import { getPrimaryMenu } from '../data/primary-menu.mjs';
-import { buildProductCategories } from '../data/product-categories.mjs';
-import { fetchCategoryContent } from '../data/category-content.mjs';
+import { getProductCatalog } from '../data/product-catalog.mjs';
 import '../styles.css';
 import '../styles/product-catalog.css';
 const { lang = 'en', categoryHref } = Astro.props;
 const zh = lang === 'zh';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
-const [products, menu, content] = await Promise.all([fetchProducts(endpoint), getPrimaryMenu(endpoint, lang), fetchCategoryContent(endpoint)]);
-const categories = buildProductCategories(menu, endpoint, products, content);
+// 开发模式不持有路由 props 快照，确保短缓存到期后能读取后台新内容。
+const { products, categories } = (!import.meta.env.DEV && Astro.props.catalogData) || await getProductCatalog(endpoint, lang);
 const selectedCategory = categories.find(category => category.href === categoryHref);
 const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;
 const defaults = { heroTitle: zh ? '探索出行产品' : 'Move toward what’s next.', description: zh ? '探索适合不同市场需求的两轮出行产品。' : 'Explore two-wheel mobility for the needs of your market.', introTitle: zh ? '为您的市场寻找合适的车型' : 'FIND THE RIGHT FIT FOR YOUR MARKET', introDescription: zh ? '浏览车型及主要参数，联系我们讨论产品配置。' : 'Explore our models and key specifications, then talk to us about your requirements.' };
+const bannerImage = selectedCategory?.bannerImage || 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=2000&q=85';
 ---
 <BaseLayout title={selectedCategory ? `${selectedCategory.name} | Hanchi Electric Mobility` : zh ? '产品目录 | 瀚驰科技集团' : 'Product Catalog | Hanchi Electric Mobility'}>
+  <link slot="head" rel="preload" as="image" href={bannerImage} fetchpriority="high" />
   <Header lang={lang} />
   <main>
     <section class="catalog-hero" data-catalog-hero style={selectedCategory?.bannerImage ? `--catalog-banner: url(${JSON.stringify(selectedCategory.bannerImage)})` : undefined}>

@@ -1,3 +1,5 @@
+import { createCachedLoader } from './cached-loader.mjs';
+
 const query = `query PrimaryMenu($after: String) {
   menu(id: "PRIMARY", idType: LOCATION) {
     menuItems(first: 100, after: $after) {
@@ -84,8 +86,7 @@ export async function fetchPrimaryMenu(endpoint, fetcher = fetch) {
   return nodes;
 }
 
-const cache = new Map();
+const getMenuNodes = createCachedLoader(endpoint => fetchPrimaryMenu(endpoint));
 export async function getPrimaryMenu(endpoint, lang) {
-  if (!cache.has(endpoint)) cache.set(endpoint, fetchPrimaryMenu(endpoint));
-  return buildMenuTree(await cache.get(endpoint), endpoint, lang);
+  return buildMenuTree(await getMenuNodes(endpoint), endpoint, lang);
 }
