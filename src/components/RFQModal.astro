@@ -1,15 +1,6 @@
 ---
+import RFQForm from './RFQForm.astro';
 const { lang = 'en' } = Astro.props; const zh = lang === 'zh';
 ---
 <div class="modal-backdrop" data-rfq-modal aria-hidden="true"><section class="rfq-modal" role="dialog" aria-modal="true" aria-labelledby="rfq-title"><button class="modal-close" data-modal-close aria-label="Close">×</button><div class="eyebrow">{zh?'商务合作':'LET’S WORK TOGETHER'}</div><h2 id="rfq-title">{zh?'告诉我们您的需求':'Request a Quote'}</h2><p>{zh?'请填写以下信息，我们的团队将与您联系。':'Share a few details about your project. Our team will get back to you.'}</p>
-<form class="rfq-form" data-form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
-  <label>{zh?'姓名':'Full name'} *<input required name="name" autocomplete="name" placeholder={zh?'您的姓名':'Your name'} /></label>
-  <label>{zh?'公司名称':'Company'}<input name="company" autocomplete="organization" placeholder={zh?'公司名称':'Company name'} /></label>
-  <label>{zh?'工作邮箱':'Business email'} *<input required type="email" name="email" autocomplete="email" placeholder="name@company.com" /></label>
-  <label>{zh?'国家/地区':'Country / Region'}<input name="country" placeholder={zh?'国家或地区':'Country or region'} /></label>
-  <label>{zh?'感兴趣的产品':'Product interest'}<select name="product_interest"><option value="">{zh?'请选择':'Select a product'}</option><option>Electric Bicycles</option><option>Electric Two-Wheelers</option><option>Motorcycles</option><option>OEM / ODM Project</option></select></label>
-  <label>{zh?'合作类型':'Cooperation type'}<select name="cooperation_type"><option>OEM</option><option>ODM</option><option>Bulk Purchase</option><option>Distributor / Importer</option></select></label>
-  <label class="full-field">{zh?'项目需求':'Project details'}<textarea name="message" rows="4" placeholder={zh?'请描述车型、配置、预计数量及目标市场…':'Tell us about your model, specifications, estimated quantity and target market…'}></textarea></label>
-  <button class="btn btn-accent full-field" type="submit">{zh?'提交询价':'Submit RFQ'} <span>↗</span></button>
-  <small class="full-field form-note">{zh?'提交即表示您同意我们就此询价与您联系。':'By submitting, you agree to be contacted about your enquiry.'}</small>
-</form></section></div>
+<RFQForm lang={lang} modal /></section></div>

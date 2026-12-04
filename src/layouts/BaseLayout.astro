@@ -46,10 +46,6 @@ const zh = path.startsWith('/zh');
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { modal?.classList.remove('is-open'); document.body.classList.remove('modal-open'); } });
       const menu = document.querySelector('[data-menu-toggle]');
       menu?.addEventListener('click', () => document.querySelector('[data-nav]')?.classList.toggle('nav-open'));
-      document.querySelectorAll('[data-form]').forEach(form => form.addEventListener('submit', e => {
-        const endpoint = form.getAttribute('action');
-        if (!endpoint || endpoint.includes('YOUR_')) { e.preventDefault(); alert('The RFQ form is ready. Connect your form endpoint in the project settings before publishing.'); }
-      }));
     </script>
   </body>
 </html>

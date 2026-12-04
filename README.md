@@ -15,6 +15,7 @@
 - `src/components/ProductDetail.astro`、`src/styles/product-detail.css`：产品详情布局及响应式样式。
 - `docs/`：产品详情 ACF 字段定义表及可导入 JSON。
 - `tests/`：Node.js 原生回归测试。
+- `wordpress/headless-gravity-forms/`：独立 Gravity Forms 公开提交桥接插件及安装说明。
 - `public/`：静态资源。
 
 导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为分类下的 Sub Tab，四级菜单作为对应 Sub Tab 下的产品卡片。Sub Tab 用于切换而不跳转，其链接可在 WordPress 中设为 `#`；产品沿用菜单名称与链接。每个分类默认显示第一个 Sub Tab，切换分类时保留各自的选择；空分类或空 Sub Tab 不显示产品卡片。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
@@ -73,13 +74,23 @@ npm run preview
 
 产品根字段新增透明页头开关：ACF 名称 `transparent_header`，GraphQL 名称 `transparentHeader`，True / False 类型，默认关闭。开启后页头在顶部透明，滚动恢复正常背景，面包屑移至底部询价区块之前并居中；关闭时面包屑在页头下方居中。已有字段组只需补充此字段并启用 Show in GraphQL，未补充时会警告并保留旧 ACF 内容、按关闭处理。生产内容变更后需重新构建。具体定义见 [ACF 文档](docs/ACF-PRODUCT-DETAIL.md)。
 
-详情页参考用户提供的 TAILG 产品页结构，沿用瀚驰品牌：主视觉图集、名称与产品规格、核心参数、细节图带、分组规格、卖点图文、视频及询价入口。图集支持缩略图、箭头、键盘及规格切换；规格 Tab 选中后不在旁边重复显示规格名称，保留选中样式、规格标题与图集切换。参数分组采用原生折叠面板。询价弹窗会预填当前车型，但投递端点仍需配置。
+详情页参考用户提供的 TAILG 产品页结构，沿用瀚驰品牌：主视觉图集、名称与产品规格、核心参数、细节图带、分组规格、卖点图文、视频及询价入口。图集支持缩略图、箭头、键盘及规格切换；规格 Tab 选中后不在旁边重复显示规格名称，保留选中样式、规格标题与图集切换。参数分组采用原生折叠面板。询价弹窗会预填当前车型，并通过下述桥接插件投递至 Gravity Forms。
 
 原“产品配色”改称“产品规格”，为兼容已有内容保留 `colors` 字段标识。新增子字段 `specification_title`（GraphQL：`specificationTitle`）替换固定标题：初始使用第一项，选择规格后使用所选项标题，留空显示 `Available specifications`；色值可选，无色值时显示文字按钮。细节图片带整个区块居中、单排展示，最大宽度 1920px、最大高度 380px。卖点新增 `direction` 下拉选择：`image_left`（图左文右）或 `image_right`（图右文左）；留空保留交错布局，移动端统一图上文下。已有后台请保留旧字段 key，补充新字段并启用 GraphQL 后重新构建。
 
 产品名、slug、SKU、短描述、主图和相册复用 WooCommerce；扩展内容通过 ACF 配置。完整的字段名、类型、子字段、必填规则及 GraphQL 验证方式见 [ACF 字段定义表](docs/ACF-PRODUCT-DETAIL.md)，可直接导入 [ACF 字段组 JSON](docs/acf-product-detail.json)。后台需 ACF PRO、新版 WPGraphQL for ACF 及已有 WooCommerce GraphQL 扩展，无新增前端依赖或环境变量，也不需要项目数据库 Migration。
 
 空模块自动隐藏；核心参数来自规格行中勾选的前 4 项，无需重复录入。整个 ACF 字段组未注册时会警告并生成基础产品页；仅缺少新增的 `transparentHeader`、`specificationTitle` 或 `direction` 时警告并采用兼容默认值，保留其余内容；其他查询或网络错误终止构建。内容发布后须重新构建站点。Product JSON-LD 使用实际内容，不虚构价格、库存和评分。字段导入与真实产品媒体联调尚需后台验收；当前后台的示例产品不代表正式车型。搜索索引仍为本地维护，不会自动收录这些详情页。
+
+## RFQ 与 Gravity Forms
+
+中英文联系页、全站询价弹窗统一使用 `src/components/RFQForm.astro` 和 `src/scripts/rfq.mjs`，通过 WPGraphQL 原生 `submitGfForm` mutation 提交，不再使用 Formspree 或自定义 REST 提交路由。`PUBLIC_WORDPRESS_GRAPHQL_URL` 是浏览器可公开访问的提交地址，默认 `https://ebike.local/graphql`；与构建时使用的 `WORDPRESS_GRAPHQL_URL` 分别配置。部署到正式域名时须修改并重新构建，不能继续使用本地域名。没有新增 npm 依赖，也不改变 Astro 静态部署方式。
+
+WordPress 需启用 Gravity Forms、WPGraphQL、WPGraphQL for Gravity Forms，以及仓库内的 [Headless Gravity Forms Bridge](wordpress/headless-gravity-forms/README.md) 安全扩展，按插件文档配置表单 ID、字段映射和精确前端来源白名单。本地后端 RFQ 表单 ID 为 `1`，字段映射为 Full Name `1`、Company Name `3`、Email `4`、Country `5`、Message `6`、Page URL `7`、IP `8`。最后两个字段必须为 Hidden；插件不修改原表单结构、不创建数据库表。前端 mutation 的表单及字段 ID 当前按此结构配置；更换表单时需同时修改 `rfq.mjs` 与后端映射。
+
+姓名、邮箱在前后端均必填，其他业务信息可选。产品兴趣、合作类型和预计采购数量追加至 Message，避免已有表单缺少字段导致信息丢失。Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服务端请求获取，浏览器不获取或提交 IP，也不调用第三方 IP 服务。字段及原生 Source URL / IP 同步保存，遵守后台禁止保存 IP 的隐私选项。反向代理后的真实 IP 必须配置可信代理，不能直接信任任意转发头；本地访问通常记录回环地址。
+
+提交期间禁用按钮防止重复，成功后清空表单并显示提示，失败保留输入方便重试。表单需要 JavaScript。后端扩展原生 `submitGfForm`，校验来源及字段后调用该 mutation 的原生 resolver，保留 Gravity Forms 验证、通知和 Feed；成功代表 Entry 已保存，不保证邮件投递成功。浏览器同时检查 GraphQL 顶层错误、字段错误与 Entry ID，不把 HTTP 200 自动视为成功。来源限制、长度校验、前端蜜罐及每 IP 10 分钟 10 次的基础限流不替代生产环境防机器人保护。配置方式、安全限制和部署说明见插件 README。
 
 ## 站内搜索
 
@@ -98,6 +109,8 @@ npm test
 npm run build
 ```
 
+WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 8.0+ 和 mbstring）；这是隔离测试，不写真实 Entries。RFQ 的 Node.js 回归覆盖字段保留、隐藏信息、异常响应、重复提交、成功清空及失败保留；上线前还应实际提交并在 WordPress Entries 中核对字段，以及单独验收邮件送达。
+
 `npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理、Mega Menu 交互，以及产品数据归一化、查询降级、安全 URL、JSON-LD、ACF 字段唯一性和图集交互；透明页头测试覆盖顶部、下滚、回顶、页面恢复及关闭时不监听滚动。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
 
 ## Git 版本管理
@@ -108,7 +121,7 @@ npm run build
 
 ## 发布前检查
 
-1. **接通询价投递。** 将 `src/components/RFQModal.astro` 和 `src/pages/contact.astro` 中的 `https://formspree.io/f/YOUR_FORM_ID` 替换为客户实际 Formspree 端点，或接入 CRM/API。表单前端已具备，但尚未连接实际收件渠道。
+1. **验证正式询价投递。** 启用 WPGraphQL for Gravity Forms 和安全扩展，设置正式 `PUBLIC_WORDPRESS_GRAPHQL_URL` 与前端来源白名单，实际提交并核对 RFQ Entries、Page URL、IP 及通知邮件；生产反向代理需单独验收真实 IP。
 2. **替换占位图。** 当前使用临时远程图库素材，应替换为客户批准的工厂、产品、团队与测试照片，不得视为瀚驰真实产品或设施。
 3. **确认 OEM/ODM 范围。** 当前文案限于公司资料中所述的车型开发、配置定义、样件试制、工艺验证、生产、市场适配与出口协调。增加贴牌、模具、电池、电机、控制器、认证或设计服务宣传前，需另行确认。
 4. **确认产品目录。** 产品详情模板已接入 WooCommerce 与 ACF；导入字段组并录入经客户批准的真实车型、图片和参数后重新构建，下载目录、MOQ 和交期不得使用未经确认的数据。
