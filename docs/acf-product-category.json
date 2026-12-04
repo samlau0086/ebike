@@ -1,0 +1,23 @@
+[
+  {
+    "key": "group_hanchi_category_catalog",
+    "title": "产品分类目录展示",
+    "fields": [
+      { "key": "field_hanchi_category_banner_image", "label": "分类 Banner 图片", "name": "banner_image", "type": "image", "instructions": "分类页顶部背景图；留空使用默认图片。", "required": 0, "return_format": "id", "preview_size": "medium", "library": "all", "show_in_graphql": 1, "graphql_field_name": "bannerImage" },
+      { "key": "field_hanchi_category_intro_title", "label": "介绍区标题", "name": "intro_title", "type": "text", "instructions": "留空使用默认标题。", "required": 0, "show_in_graphql": 1, "graphql_field_name": "introTitle" },
+      { "key": "field_hanchi_category_intro_description", "label": "介绍区说明", "name": "intro_description", "type": "textarea", "instructions": "留空使用默认说明。", "required": 0, "new_lines": "", "show_in_graphql": 1, "graphql_field_name": "introDescription" }
+    ],
+    "location": [[{ "param": "taxonomy", "operator": "==", "value": "product_cat" }]],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "active": true,
+    "description": "产品分类目录的可选展示内容。顶部说明使用分类原生描述。",
+    "show_in_graphql": 1,
+    "graphql_field_name": "HanchiCategoryCatalog",
+    "map_graphql_types_from_location_rules": 1,
+    "graphql_types": ["ProductCategory"]
+  }
+]

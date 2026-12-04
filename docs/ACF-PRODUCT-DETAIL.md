@@ -24,6 +24,7 @@
 
 | 中文标签 | ACF 字段名 | GraphQL 查询名 | ACF 类型 | 约束与用途 |
 | --- | --- | --- | --- | --- |
+| 产品目录参数 | `catalog_parameters` | `catalogParameters` | Textarea | 每行一条，仅显示在产品目录及分类卡片；留空回退规格行的前 4 个核心参数 |
 | 透明页头 | `transparent_header` | `transparentHeader` | True / False | 默认关闭（`default_value: 0`），启用开关界面（`ui: 1`）；控制页头透明及面包屑位置 |
 | 产品标语 | `tagline` | `tagline` | Text | 产品名下的一句话 |
 | 主视觉背景色 | `hero_background` | `heroBackground` | Color Picker | 六位 HEX，默认 `#eef0ed`，不支持透明度 |
@@ -55,6 +56,7 @@
 
 ## 展示规则与素材建议
 
+- 已有产品详情字段组无需覆盖或重新导入：备份后在该组新增 Textarea 字段 `catalog_parameters`，字段 key 为 `field_hanchi_catalog_parameters`，开启 Show in GraphQL 并设置查询名 `catalogParameters`，换行格式选“无格式”。完整 JSON 供新建字段组使用；每个产品分别编辑，按行输入目录文案。此字段不改变详情页核心参数，留空时目录沿用原有核心参数，二者均为空时隐藏参数区。
 - 已有字段组只需补充根字段 `transparent_header`（key 为 `field_hanchi_transparent_header`），开启 Show in GraphQL，查询名设为 `transparentHeader`；无需覆盖整组或重新录入产品内容。
 - 产品规格沿用 `field_hanchi_colors` / `colors`，只修改中文标签，不重命名或删除旧字段；其名称和图片子字段也保留旧 key。新增规格标题 key 为 `field_hanchi_option_specification_title`；色值改为可选。卖点新增方向 key 为 `field_hanchi_feature_direction`。已有字段组请先备份，再增补字段并开启 Show in GraphQL，不必重新录入已有内容。同一组选项若希望共用标题，可为各项填写相同标题。
 - 透明页头开启：页头固定覆盖首屏背景，向下滚动即恢复正常背景，返回顶部重新透明；菜单或搜索展开时恢复背景以保证可读性。保留现有深绿文字，建议搭配浅色主视觉。
@@ -83,6 +85,7 @@ query VerifyProductDetail {
         hanchiProductDetail {
           transparentHeader
           tagline
+          catalogParameters
           heroBackground
           colors { specificationTitle name swatch images(first: 20) { nodes { sourceUrl altText } } }
           detailImages(first: 5) { nodes { sourceUrl altText } }
@@ -98,7 +101,7 @@ query VerifyProductDetail {
 }
 ```
 
-若整个 `hanchiProductDetail` 字段尚未注册，前端会记录警告并仅生成基础产品页；仅缺少新增 `transparentHeader`、`specificationTitle` 或 `direction` 时，会警告并分别按关闭、默认标题、交错方向处理，保留其余 ACF 内容。其他子字段错误、混合权限错误、类型映射不全、网络错误等不会被静默忽略。请按报错检查插件版本、字段 GraphQL 名称及映射。
+若整个 `hanchiProductDetail` 字段尚未注册，前端会记录警告并仅生成基础产品页；仅缺少新增 `transparentHeader`、`catalogParameters`、`specificationTitle` 或 `direction` 时，会警告并分别按关闭、核心参数回退、默认标题、交错方向处理，保留其余 ACF 内容。其他子字段错误、混合权限错误、类型映射不全、网络错误等不会被静默忽略。请按报错检查插件版本、字段 GraphQL 名称及映射。
 
 ## 验证边界
 

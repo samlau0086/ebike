@@ -4,6 +4,17 @@
     "title": "产品详情",
     "fields": [
       {
+        "key": "field_hanchi_catalog_parameters",
+        "label": "产品目录参数",
+        "name": "catalog_parameters",
+        "type": "textarea",
+        "instructions": "仅用于产品目录及分类页卡片，每行填写一条；留空时沿用规格中勾选的核心参数。",
+        "required": 0,
+        "new_lines": "",
+        "show_in_graphql": 1,
+        "graphql_field_name": "catalogParameters"
+      },
+      {
         "key": "field_hanchi_transparent_header",
         "label": "透明页头（Transparent Header）",
         "name": "transparent_header",

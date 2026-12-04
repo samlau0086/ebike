@@ -1,7 +1,7 @@
 const query = `query PrimaryMenu($after: String) {
   menu(id: "PRIMARY", idType: LOCATION) {
     menuItems(first: 100, after: $after) {
-      nodes { id parentId label url target connectedNode { node { ... on Product { image { sourceUrl } } } } }
+      nodes { id parentId label url target connectedNode { node { ... on Product { image { sourceUrl } } ... on ProductCategory { id } } } }
       pageInfo { hasNextPage endCursor }
     }
   }

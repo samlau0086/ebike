@@ -1,5 +1,5 @@
 const media = 'sourceUrl altText';
-const detailFields = (omitted = new Set()) => `tagline heroBackground
+const detailFields = (omitted = new Set()) => `tagline heroBackground ${omitted.has('catalogParameters') ? '' : 'catalogParameters'}
   colors { ${omitted.has('specificationTitle') ? '' : 'specificationTitle'} name swatch images(first: 20) { nodes { ${media} } } }
   detailImages(first: 5) { nodes { ${media} } }
   specificationImage { node { ${media} } }
@@ -65,6 +65,7 @@ export function normalizeProduct(node) {
     gallery: gallery.length ? gallery : colors.flatMap(item => item.images).slice(0, 20), colors,
     detailImages: images(acf.detailImages, `${name} detail`).slice(0, 5), groups,
     highlights: groups.flatMap(group => group.rows).filter(row => row.highlight).slice(0, 4),
+    catalogParameters: typeof acf.catalogParameters === 'string' ? acf.catalogParameters.split(/\r\n|\r|\n/).map(plainText).filter(Boolean) : [],
     specificationImage: image(acf.specificationImage, name) || primary,
     features: list(acf.features).map(item => ({ title: plainText(item.title), description: plainText(item.description), image: image(item.image, name), direction: ['image_left', 'image_right'].includes(item.direction) ? item.direction : '' })).filter(item => item.title && item.image).map((item, index) => ({ ...item, direction: item.direction || (index % 2 === 1 ? 'image_right' : 'image_left') })),
     videoUrl: safeUrl(acf.videoUrl), videoPoster: image(acf.videoPoster, name),
@@ -86,6 +87,7 @@ export async function fetchProducts(endpoint, fetcher = fetch, warn = console.wa
       // 仅对本次新增的可选字段兼容重试；混合权限或其他配置错误仍终止构建。
       const optionalFields = result.errors.map(error => {
         if (withTransparentHeader && /^Cannot query field "transparentHeader" on type "HanchiProductDetail"\./.test(error.message)) return 'transparentHeader';
+        if (!omitted.has('catalogParameters') && /^Cannot query field "catalogParameters" on type "HanchiProductDetail"\./.test(error.message)) return 'catalogParameters';
         const match = /^Cannot query field "(specificationTitle|direction)" on type "HanchiProductDetail[A-Za-z0-9_]+"\./.exec(error.message);
         return match && !omitted.has(match[1]) ? match[1] : null;
       });

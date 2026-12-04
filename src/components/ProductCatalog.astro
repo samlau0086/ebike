@@ -6,43 +6,45 @@ import RFQModal from './RFQModal.astro';
 import { fetchProducts } from '../data/products.mjs';
 import { getPrimaryMenu } from '../data/primary-menu.mjs';
 import { buildProductCategories } from '../data/product-categories.mjs';
+import { fetchCategoryContent } from '../data/category-content.mjs';
 import '../styles.css';
 import '../styles/product-catalog.css';
 const { lang = 'en', categoryHref } = Astro.props;
 const zh = lang === 'zh';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
-const [products, menu] = await Promise.all([fetchProducts(endpoint), getPrimaryMenu(endpoint, lang)]);
-const categories = buildProductCategories(menu, endpoint, products);
+const [products, menu, content] = await Promise.all([fetchProducts(endpoint), getPrimaryMenu(endpoint, lang), fetchCategoryContent(endpoint)]);
+const categories = buildProductCategories(menu, endpoint, products, content);
 const selectedCategory = categories.find(category => category.href === categoryHref);
 const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;
+const defaults = { heroTitle: zh ? '探索出行产品' : 'Move toward what’s next.', description: zh ? '探索适合不同市场需求的两轮出行产品。' : 'Explore two-wheel mobility for the needs of your market.', introTitle: zh ? '为您的市场寻找合适的车型' : 'FIND THE RIGHT FIT FOR YOUR MARKET', introDescription: zh ? '浏览车型及主要参数，联系我们讨论产品配置。' : 'Explore our models and key specifications, then talk to us about your requirements.' };
 ---
 <BaseLayout title={selectedCategory ? `${selectedCategory.name} | Hanchi Electric Mobility` : zh ? '产品目录 | 瀚驰科技集团' : 'Product Catalog | Hanchi Electric Mobility'}>
   <Header lang={lang} />
   <main>
-    <section class="catalog-hero">
-      <div class="container catalog-hero-content"><span class="eyebrow">HANCHI / PRODUCT CENTER</span><h1>{selectedCategory?.name || (zh ? '探索出行产品' : 'Move toward what’s next.')}</h1><p>{zh ? '探索适合不同市场需求的两轮出行产品。' : 'Explore two-wheel mobility for the needs of your market.'}</p></div>
+    <section class="catalog-hero" data-catalog-hero style={selectedCategory?.bannerImage ? `--catalog-banner: url(${JSON.stringify(selectedCategory.bannerImage)})` : undefined}>
+      <div class="container catalog-hero-content"><span class="eyebrow">HANCHI / PRODUCT CENTER</span><h1 data-catalog-hero-title>{selectedCategory?.name || defaults.heroTitle}</h1><p data-catalog-description>{selectedCategory?.description || defaults.description}</p></div>
       <div class="catalog-hero-label"><strong>{zh ? '产品中心' : 'PRODUCT CENTER'}</strong><span>{zh ? '探索更多出行可能' : 'Explore possibilities in mobility'}</span></div>
     </section>
-    <section class="catalog" data-catalog>
+    <section class="catalog" data-catalog data-defaults={JSON.stringify(defaults)}>
       <nav class="catalog-nav" aria-label={zh ? '产品分类' : 'Product categories'}>
         {selectedCategory ? <>
           <a href={zh ? '/zh/products/' : '/products/'}>{zh ? '全部产品' : 'All Products'}</a>
           {categories.map(category => <a href={category.href} class:list={{ 'is-active': category === selectedCategory }} aria-current={category === selectedCategory ? 'page' : undefined}>{category.name}</a>)}
         </> : <>
           <button type="button" class="is-active" data-catalog-filter="all" aria-pressed="true">{zh ? '全部产品' : 'All Products'}</button>
-          {categories.map(category => <button type="button" data-catalog-filter={category.key} aria-pressed="false">{category.name}</button>)}
+          {categories.map(category => <button type="button" data-catalog-filter={category.key} data-category-content={JSON.stringify({ name: category.name, description: category.description, bannerImage: category.bannerImage, introTitle: category.introTitle, introDescription: category.introDescription })} aria-pressed="false">{category.name}</button>)}
         </>}
       </nav>
       <div class="container catalog-content">
         <div class="catalog-heading"><span class="eyebrow">HANCHI COLLECTION</span><h2 data-catalog-heading>{selectedCategory?.name || (zh ? '全部产品' : 'All Products')}</h2><span class="catalog-rule"></span></div>
-        <div class="catalog-intro"><span>{zh ? '为您的市场寻找合适的车型' : 'FIND THE RIGHT FIT FOR YOUR MARKET'}</span><p>{zh ? '浏览车型及主要参数，联系我们讨论产品配置。' : 'Explore our models and key specifications, then talk to us about your requirements.'}</p></div>
+        <div class="catalog-intro"><span data-catalog-intro-title>{selectedCategory?.introTitle || defaults.introTitle}</span><p data-catalog-intro-description>{selectedCategory?.introDescription || defaults.introDescription}</p></div>
         <div class="catalog-grid">
           {visibleProducts.map(product => <article class="catalog-card" data-catalog-card data-categories={categories.filter(category => category.slugs.includes(product.slug)).map(category => category.key).join(' ')}>
             <div class="catalog-card-title"><h3>{product.name}</h3>{product.tagline && <p>{product.tagline}</p>}</div>
             <a class="catalog-image" href={`/product/${encodeURIComponent(product.slug)}/`} aria-label={`${zh ? '查看' : 'View'} ${product.name}`}>
               {product.gallery[0] ? <img src={product.gallery[0].src} alt={product.gallery[0].alt} loading="lazy" /> : <span>{zh ? '暂无产品图片' : 'Product image unavailable'}</span>}
             </a>
-            {product.highlights.length > 0 && <div class="catalog-specs"><h4>{zh ? '产品参数' : 'PRODUCT PARAMETERS'}</h4><ul>{product.highlights.map(row => <li><span>{row.label}</span> {row.value}</li>)}</ul></div>}
+            {(product.catalogParameters.length > 0 || product.highlights.length > 0) && <div class="catalog-specs"><h4>{zh ? '产品参数' : 'PRODUCT PARAMETERS'}</h4><ul>{product.catalogParameters.length > 0 ? product.catalogParameters.map(line => <li>{line}</li>) : product.highlights.map(row => <li><span>{row.label}</span> {row.value}</li>)}</ul></div>}
             <a class="catalog-more" href={`/product/${encodeURIComponent(product.slug)}/`}>{zh ? '了解更多' : 'Learn More'} <span aria-hidden="true">↗</span></a>
           </article>)}
         </div>
@@ -62,6 +64,12 @@ const visibleProducts = selectedCategory ? products.filter(product => selectedCa
     const heading = catalog.querySelector<HTMLElement>('[data-catalog-heading]');
     const empty = catalog.querySelector<HTMLElement>('[data-catalog-empty]');
     const pagination = catalog.querySelector<HTMLElement>('[data-catalog-pagination]');
+    const defaults = JSON.parse(catalog.dataset.defaults || '{}');
+    const hero = document.querySelector<HTMLElement>('[data-catalog-hero]');
+    const heroTitle = document.querySelector<HTMLElement>('[data-catalog-hero-title]');
+    const description = document.querySelector<HTMLElement>('[data-catalog-description]');
+    const introTitle = catalog.querySelector<HTMLElement>('[data-catalog-intro-title]');
+    const introDescription = catalog.querySelector<HTMLElement>('[data-catalog-intro-description]');
     let filter = 'all';
     function render(page: number) {
       const matches = cards.filter(card => filter === 'all' || (card.dataset.categories || '').split(' ').includes(filter));
@@ -83,6 +91,15 @@ const visibleProducts = selectedCategory ? products.filter(product => selectedCa
       filter = button.dataset.catalogFilter || 'all';
       filters.forEach(item => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
       if (heading) heading.textContent = button.textContent;
+      const content = JSON.parse(button.dataset.categoryContent || '{}');
+      if (heroTitle) heroTitle.textContent = content.name || defaults.heroTitle;
+      if (description) description.textContent = content.description || defaults.description;
+      if (introTitle) introTitle.textContent = content.introTitle || defaults.introTitle;
+      if (introDescription) introDescription.textContent = content.introDescription || defaults.introDescription;
+      if (hero) {
+        if (content.bannerImage) hero.style.setProperty('--catalog-banner', `url(${JSON.stringify(content.bannerImage)})`);
+        else hero.style.removeProperty('--catalog-banner');
+      }
       render(1);
     }));
     render(1);

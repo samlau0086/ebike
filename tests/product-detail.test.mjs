@@ -7,6 +7,26 @@ const media = name => ({ sourceUrl: `https://example.com/${name}.webp`, altText:
 const base = (slug = 'model-a') => ({ slug, name: 'Model A', image: media('main'), galleryImages: { nodes: [media('main'), media('side')] } });
 const response = (nodes, hasNextPage = false, endCursor = null) => ({ ok: true, json: async () => ({ data: { products: { nodes, pageInfo: { hasNextPage, endCursor } } } }) });
 
+test('目录专用参数逐行清理并与详情核心参数独立', () => {
+  const product = normalizeProduct({ ...base(), hanchiProductDetail: { catalogParameters: '<b>350W</b> power\r\n\n  28km/h  \r48V &amp; battery', specificationGroups: [{ title: '规格', rows: [{ label: '电机', value: '350W', highlight: true }] }] } });
+  assert.deepEqual(product.catalogParameters, ['350W power', '28km/h', '48V & battery']);
+  assert.equal(product.highlights[0].label, '电机');
+  assert.deepEqual(normalizeProduct(base()).catalogParameters, []);
+});
+
+test('目录参数字段未注册时仅移除该字段并保留原有数据', async () => {
+  const calls = [], warnings = [];
+  const products = await fetchProducts('x', async (_, options) => {
+    calls.push(JSON.parse(options.body));
+    return calls.length === 1 ? { ok: true, json: async () => ({ errors: [{ message: 'Cannot query field "catalogParameters" on type "HanchiProductDetail".' }] }) } : response([{ ...base(), hanchiProductDetail: { tagline: '保留' } }]);
+  }, message => warnings.push(message));
+  assert.ok(calls[0].query.includes('catalogParameters'));
+  assert.ok(!calls[1].query.includes('catalogParameters'));
+  assert.equal(products[0].tagline, '保留');
+  assert.deepEqual(products[0].catalogParameters, []);
+  assert.equal(warnings.length, 1);
+});
+
 test('透明页头默认关闭且仅接受真实布尔值', () => {
   assert.equal(normalizeProduct(base()).transparentHeader, false);
   for (const value of [true, false, null, 'true', 'false', 1, 0]) {

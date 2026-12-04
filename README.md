@@ -24,7 +24,9 @@ Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab；顶部�
 
 Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构建时生成对应分类页（支持层级路径），复用产品目录布局。分类产品沿用目录现有的菜单归类规则：只展示该分类下 Sub Tab 中配置的产品，不自动读取 WooCommerce 分类归属；未配置产品时显示空分类提示。分类标题、产品和空态在构建时生成，关闭 JavaScript 也能查看；每页六项的分页需要 JavaScript。分类页导航提供全部产品和其他分类的直接链接。外链及其他现存页面仍使用原菜单目标；中文菜单指向同一英文分类页，暂无独立中文分类路由。
 
-产品目录 `/products/` 和 `/zh/products/` 在构建时读取 WooCommerce 产品及现有产品详情 ACF：卡片使用产品名称、主图、`tagline` 和规格行中勾选的前四项重点参数，链接到英文产品详情。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。中文目录的产品内容和分类名称沿用后台数据，不自动翻译。目录横幅使用现有临时远程图片，上线前须替换为获批准素材。本次目录无需新增 ACF 字段；现有字段说明和导入文件见下方产品详情章节。
+产品目录 `/products/` 和 `/zh/products/` 在构建时读取 WooCommerce 产品及产品详情 ACF：卡片使用产品名称、主图、`tagline` 和产品级 `catalog_parameters`（每行一项）；未填写时回退规格行中勾选的前四项重点参数，链接到英文产品详情。此目录参数不改变详情页的核心参数。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。中文目录的产品内容和分类名称沿用后台数据，不自动翻译。
+
+分类横幅正文读取 WooCommerce 产品分类原生 Description；横幅图片和介绍区标题、说明使用分类 ACF，未配置各字段时分别使用原有默认值。菜单二级项必须关联真实产品分类，分类页面及目录筛选才能读取分类内容；全部产品使用默认值。字段表与导入方法见 [产品分类 ACF 文档](docs/ACF-PRODUCT-CATEGORY.md)，可导入 [字段组 JSON](docs/acf-product-category.json)。字段组未注册时保留原生描述并使用默认 ACF 内容。修改后台后须重新构建。默认横幅仍为临时远程图片，上线前须替换为获批准素材。
 
 ## WordPress 菜单配置
 
@@ -85,7 +87,7 @@ npm run preview
 
 产品名、slug、SKU、短描述、主图和相册复用 WooCommerce；扩展内容通过 ACF 配置。完整的字段名、类型、子字段、必填规则及 GraphQL 验证方式见 [ACF 字段定义表](docs/ACF-PRODUCT-DETAIL.md)，可直接导入 [ACF 字段组 JSON](docs/acf-product-detail.json)。后台需 ACF PRO、新版 WPGraphQL for ACF 及已有 WooCommerce GraphQL 扩展，无新增前端依赖或环境变量，也不需要项目数据库 Migration。
 
-空模块自动隐藏；核心参数来自规格行中勾选的前 4 项，无需重复录入。整个 ACF 字段组未注册时会警告并生成基础产品页；仅缺少新增的 `transparentHeader`、`specificationTitle` 或 `direction` 时警告并采用兼容默认值，保留其余内容；其他查询或网络错误终止构建。内容发布后须重新构建站点。Product JSON-LD 使用实际内容，不虚构价格、库存和评分。字段导入与真实产品媒体联调尚需后台验收；当前后台的示例产品不代表正式车型。搜索索引仍为本地维护，不会自动收录这些详情页。
+空模块自动隐藏；详情页核心参数来自规格行中勾选的前 4 项。整个 ACF 字段组未注册时会警告并生成基础产品页；仅缺少新增的 `transparentHeader`、`catalogParameters`、`specificationTitle` 或 `direction` 时警告并采用兼容默认值，保留其余内容；其他查询或网络错误终止构建。内容发布后须重新构建站点。Product JSON-LD 使用实际内容，不虚构价格、库存和评分。字段导入与真实产品媒体联调尚需后台验收；当前后台的示例产品不代表正式车型。搜索索引仍为本地维护，不会自动收录这些详情页。
 
 ## RFQ 与 Gravity Forms
 
