@@ -7,6 +7,13 @@ const media = name => ({ sourceUrl: `https://example.com/${name}.webp`, altText:
 const base = (slug = 'model-a') => ({ slug, name: 'Model A', image: media('main'), galleryImages: { nodes: [media('main'), media('side')] } });
 const response = (nodes, hasNextPage = false, endCursor = null) => ({ ok: true, json: async () => ({ data: { products: { nodes, pageInfo: { hasNextPage, endCursor } } } }) });
 
+test('透明页头仅根据菜单与搜索入口的展开状态恢复背景', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.site-header-transparent:has(.nav-product-trigger[aria-expanded="true"])'));
+  assert.ok(css.includes('.site-header-transparent:has(.search-toggle[aria-expanded="true"])'));
+  assert.ok(!css.includes('.site-header-transparent:has([aria-expanded="true"])'));
+});
+
 test('目录专用参数逐行清理并与详情核心参数独立', () => {
   const product = normalizeProduct({ ...base(), hanchiProductDetail: { catalogParameters: '<b>350W</b> power\r\n\n  28km/h  \r48V &amp; battery', specificationGroups: [{ title: '规格', rows: [{ label: '电机', value: '350W', highlight: true }] }] } });
   assert.deepEqual(product.catalogParameters, ['350W power', '28km/h', '48V & battery']);

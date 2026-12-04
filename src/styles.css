@@ -2,7 +2,7 @@
 /* 搜索沿用站点字体与品牌色，布局参照搜索面板及结果页设计。 */
 /* 透明模式覆盖产品主视觉，展开导航或搜索时恢复底色，确保内容可读。 */
 .site-header-transparent{position:fixed;left:0;right:0;background:transparent;border-bottom-color:transparent;transition:background-color .2s,border-color .2s}
-.site-header-transparent.is-scrolled,.site-header-transparent:has(.nav-open),.site-header-transparent:has([aria-expanded="true"]),.site-header-transparent:has(.primary-submenu[open]){background:var(--paper);border-bottom-color:rgba(20,43,39,.08)}
+.site-header-transparent.is-scrolled,.site-header-transparent:has(.nav-open),.site-header-transparent:has(.nav-product-trigger[aria-expanded="true"]),.site-header-transparent:has(.search-toggle[aria-expanded="true"]),.site-header-transparent:has(.primary-submenu[open]){background:var(--paper);border-bottom-color:rgba(20,43,39,.08)}
 .site-header-transparent+.search-panel{position:fixed;top:86px;left:0;right:0;z-index:19;max-height:calc(100dvh - 86px);overflow:auto}
 @media(max-width:680px){.site-header-transparent+.search-panel{top:72px;max-height:calc(100dvh - 72px)}}
 @media(prefers-reduced-motion:reduce){.site-header-transparent{transition:none}}
