@@ -4,6 +4,13 @@ import SearchDropdown from './SearchDropdown.astro';
 import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
 const { lang = 'en', transparent = false } = Astro.props;
 const zh = lang === 'zh';
+const languages = [
+  { code: 'en', name: 'English', flag: 'gb', href: '/' },
+  { code: 'zh', name: '中文', flag: 'cn', href: '/zh/' },
+  { code: 'hi', name: 'हिन्दी', flag: 'in', href: '/hi/' },
+  { code: 'pt', name: 'Português', flag: 'pt', href: '/pt/' },
+];
+const currentLanguage = languages.find(item => item.code === lang) ?? languages[0];
 const localized = ['zh', 'hi', 'pt'].includes(lang);
 const prefix = localized ? `/${lang}` : '';
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
@@ -18,7 +25,7 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
   <nav data-nav>
     {nav.map(item => item === productsMenu ? <div class="nav-product-item"><button class="nav-product-trigger" data-products-toggle aria-expanded="false" aria-controls="products-mega">{item.label}<svg class="nav-product-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div> : <MenuItem item={item} />)}
   </nav>
-  <div class="header-actions"><a class="lang-switch" href={zh ? '/' : '/zh/'}>{zh ? 'EN' : '中文'}</a><button class="search-toggle icon-button" data-search-toggle aria-label={zh ? '打开搜索' : 'Open search'} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
+  <div class="header-actions"><details class="language-switcher"><summary class="lang-switch" aria-label={`Language: ${currentLanguage.name}`}><span class={`fi fi-${currentLanguage.flag}`} aria-hidden="true"></span><span>{currentLanguage.name}</span><svg class="language-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="m2 4 3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="language-dropdown" aria-label="Select language">{languages.map(item => <a class:list={['language-option', { 'is-current': item.code === lang }]} href={item.href} hreflang={item.code} lang={item.code} aria-current={item.code === lang ? 'page' : undefined}><span class={`fi fi-${item.flag}`} aria-hidden="true"></span><span>{item.name}</span>{item.code === lang && <span class="language-current-mark" aria-hidden="true">✓</span>}</a>)}</div></details><button class="search-toggle icon-button" data-search-toggle aria-label={zh ? '打开搜索' : 'Open search'} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
   {productsMenu && <div id="products-mega" class="products-mega" hidden>
     <div class="products-mega-inner">
       <div class="products-mega-tabs" role="group" aria-label={productsMenu.label}>

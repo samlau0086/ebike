@@ -1,7 +1,7 @@
 /* 参考新闻页的留白与图文层级，保留瀚驰深绿及青柠品牌色。 */
 .blog-page{background:#fff}
 /* 只调整新闻横幅上方的透明页头，展开菜单或滚动后沿用全站样式。 */
-body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-open,.nav-product-trigger[aria-expanded="true"],.search-toggle[aria-expanded="true"],.primary-submenu[open])) :is(.brand-name,.brand-name span,nav a,.nav-product-trigger,.lang-switch,.search-toggle,.menu-toggle){color:#fff}
+body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-open,.nav-product-trigger[aria-expanded="true"],.search-toggle[aria-expanded="true"],.primary-submenu[open],.language-switcher[open])) :is(.brand-name,.brand-name span,nav a,.nav-product-trigger,.lang-switch,.search-toggle,.menu-toggle){color:#fff}
 body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-open,.nav-product-trigger[aria-expanded="true"],.search-toggle[aria-expanded="true"],.primary-submenu[open])) .btn-dark{background:var(--green);color:var(--dark)}
 /* 全宽布局不依赖透明页头状态，标题与装饰不再伸出横幅。 */
 .blog-hero{position:relative;width:100%;height:min(78vw,720px);min-height:480px;margin-bottom:80px;background:var(--dark)}
