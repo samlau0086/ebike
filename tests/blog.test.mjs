@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { fetchPosts, normalizePost, sanitizeArticle, filterPosts, paginatePosts, relatedPosts } from '../src/data/blog.mjs';
 import { initBlogList } from '../src/scripts/blog.mjs';
 
 const node = (slug = 'story') => ({ slug, title: 'News &amp; insights', date: '2026-09-30T12:00:00', content: '<p>文章内容</p>', excerpt: '<p>Electric mobility</p>', tags: { nodes: [{ slug: 'mobility', name: 'Mobility' }] } });
 const response = (nodes, pageInfo = { hasNextPage: false }) => ({ ok: true, json: async () => ({ data: { posts: { nodes, pageInfo } } }) });
+
+test('文章详情移除悬浮工具栏并保留正文返回与分享入口', async () => {
+  const page = await readFile(new URL('../src/pages/blog/[slug].astro', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../src/styles/blog.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /blog-tools|data-blog-top|Back to top|Contact Hanchi/);
+  assert.doesNotMatch(styles, /blog-tools/);
+  assert.match(page, /← All articles/);
+  assert.match(page, /data-blog-share/);
+});
 
 test('文章数据保留实际元信息并处理缺图缺作者', () => {
   const post = normalizePost(node('新闻'));

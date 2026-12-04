@@ -58,11 +58,9 @@ body:has(.blog-hero) .site-header-transparent:not(.is-scrolled):not(:has(.nav-op
 .blog-share{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}.blog-share button{font:inherit;border:0;background:var(--cream);border-radius:30px;padding:9px 18px;cursor:pointer;color:var(--ink)}
 .blog-related{padding-top:55px;padding-bottom:90px}.blog-related>h2{text-align:center;font-size:32px;margin:0 0 55px}.blog-related>h2:after{content:'';display:block;width:28px;height:4px;background:var(--green);margin:22px auto 0}
 .blog-related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}
-.blog-tools{position:fixed;right:12px;bottom:30px;z-index:10;display:grid;border:1px solid var(--line);background:white;box-shadow:0 3px 20px #102d2810;border-radius:6px}
-.blog-tools a,.blog-tools button{display:grid;place-items:center;min-height:64px;width:72px;background:none;border:0;color:var(--dark);font:700 22px 'DM Sans';cursor:pointer;padding:7px}.blog-tools span{font-size:16px;font-weight:500}.blog-tools a:hover,.blog-tools button:hover{background:var(--cream)}
 .blog-page a:focus-visible,.blog-page button:focus-visible{outline:2px solid #48752b;outline-offset:4px}
 @media(min-width:1500px){.blog-layout{grid-template-columns:minmax(0,1fr) 310px;gap:85px}}
-@media(max-width:1000px){.blog-layout{grid-template-columns:minmax(0,1fr) 260px;gap:35px}.blog-grid{gap:35px 20px}.blog-tools{display:none}}
+@media(max-width:1000px){.blog-layout{grid-template-columns:minmax(0,1fr) 260px;gap:35px}.blog-grid{gap:35px 20px}}
 @media(max-width:760px){.blog-hero{height:65vh;min-height:420px;width:95%;margin-bottom:55px}.blog-hero-label{min-width:0;right:-3%;bottom:12%;padding:22px 28px}.blog-hero:after{bottom:-28px}.blog-layout{grid-template-columns:1fr;padding-top:35px;padding-bottom:65px;gap:55px}.blog-detail .blog-layout{padding-top:40px}.blog-sidebar{border-top:1px solid var(--line);padding-top:35px}.blog-recommended{margin-top:35px}.blog-related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-related{padding-top:30px;padding-bottom:60px}.blog-meta{gap:15px;margin-bottom:28px}}
 @media(max-width:480px){.blog-grid,.blog-related-grid{grid-template-columns:1fr;gap:35px}.blog-card time{margin-top:16px}.blog-hero-label h1{font-size:28px}.blog-hero-label{padding:20px 24px}.blog-filter-status{align-items:flex-start;flex-direction:column}.blog-pagination{margin-top:40px}}
 @media(prefers-reduced-motion:reduce){.blog-card-image img{transition:none}}
