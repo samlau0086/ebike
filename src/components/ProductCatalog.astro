@@ -4,9 +4,10 @@ import Header from './Header.astro';
 import Footer from './Footer.astro';
 import RFQModal from './RFQModal.astro';
 import { getProductCatalog } from '../data/product-catalog.mjs';
-import { withAssignedProductCategories } from '../data/product-categories.mjs';
+import { categoryHasProduct, withAssignedProductCategories } from '../data/product-categories.mjs';
 import { getCategoryContent } from '../data/category-content.mjs';
 import { localizePath, translator } from '../data/i18n.mjs';
+import { productPath } from '../data/products.mjs';
 import '../styles.css';
 import '../styles/product-catalog.css';
 const { lang = 'en', categoryHref } = Astro.props;
@@ -17,7 +18,7 @@ let catalogData = (!import.meta.env.DEV && Astro.props.catalogData) || await get
 if (import.meta.env.DEV && Astro.props.includeAssignedCategories) catalogData = withAssignedProductCategories(catalogData, await getCategoryContent(endpoint), lang);
 const { products, categories } = catalogData;
 const selectedCategory = categories.find(category => category.href === categoryHref);
-const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;
+const visibleProducts = selectedCategory ? products.filter(product => categoryHasProduct(selectedCategory, product)) : products;
 const defaults = { heroTitle: t('Move toward what’s next.'), description: t('Explore two-wheel mobility for the needs of your market.'), introTitle: t('FIND THE RIGHT FIT FOR YOUR MARKET'), introDescription: t('Explore our models and key specifications, then talk to us about your requirements.') };
 const bannerImage = selectedCategory?.bannerImage || 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=2000&q=85';
 ---
@@ -43,13 +44,13 @@ const bannerImage = selectedCategory?.bannerImage || 'https://images.unsplash.co
         <div class="catalog-heading"><span class="eyebrow">{t('HANCHI COLLECTION')}</span><h2 data-catalog-heading>{selectedCategory?.name || t('All Products')}</h2><span class="catalog-rule"></span></div>
         <div class="catalog-intro"><span data-catalog-intro-title>{selectedCategory?.introTitle || defaults.introTitle}</span><p data-catalog-intro-description>{selectedCategory?.introDescription || defaults.introDescription}</p></div>
         <div class="catalog-grid">
-          {visibleProducts.map(product => <article class="catalog-card" data-catalog-card data-categories={categories.filter(category => category.slugs.includes(product.slug)).map(category => category.key).join(' ')}>
+          {visibleProducts.map(product => <article class="catalog-card" data-catalog-card data-categories={categories.filter(category => categoryHasProduct(category, product)).map(category => category.key).join(' ')}>
             <div class="catalog-card-title"><h3>{product.name}</h3>{product.tagline && <p>{product.tagline}</p>}</div>
-            <a class="catalog-image" href={`/product/${encodeURIComponent(product.slug)}/`} aria-label={`${t('View')} ${product.name}`}>
+            <a class="catalog-image" href={productPath(product.slug, product.lang || 'en')} aria-label={`${t('View')} ${product.name}`}>
               {product.gallery[0] ? <img src={product.gallery[0].src} alt={product.gallery[0].alt} loading="lazy" /> : <span>{t('Product image unavailable')}</span>}
             </a>
             {(product.catalogParameters.length > 0 || product.highlights.length > 0) && <div class="catalog-specs"><h4>{t('PRODUCT PARAMETERS')}</h4><ul>{product.catalogParameters.length > 0 ? product.catalogParameters.map(line => <li>{line}</li>) : product.highlights.map(row => <li><span>{row.label}</span> {row.value}</li>)}</ul></div>}
-            <a class="catalog-more" href={`/product/${encodeURIComponent(product.slug)}/`}>{t('Learn More')} <span aria-hidden="true">↗</span></a>
+            <a class="catalog-more" href={productPath(product.slug, product.lang || 'en')}>{t('Learn More')} <span aria-hidden="true">↗</span></a>
           </article>)}
         </div>
         <p class="catalog-empty" data-catalog-empty hidden={visibleProducts.length > 0}>{t('No products in this category yet.')}</p>

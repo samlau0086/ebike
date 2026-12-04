@@ -1,0 +1,13 @@
+---
+import ProductPage from '../../../components/pages/ProductPage.astro';
+import { getAllProducts, productLanguagePaths } from '../../../data/products.mjs';
+export async function getStaticPaths() {
+  const products = await getAllProducts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
+  return products.filter(product => ['zh', 'hi', 'pt'].includes(product.lang)).map(product => ({
+    params: { lang: product.lang, slug: product.slug },
+    props: { product, productLanguages: productLanguagePaths(product, products) },
+  }));
+}
+const { product, productLanguages } = Astro.props;
+---
+<ProductPage product={product} productLanguages={productLanguages} lang={product.lang} />

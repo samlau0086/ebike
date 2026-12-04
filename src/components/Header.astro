@@ -2,8 +2,9 @@
 import MenuItem from './MenuItem.astro';
 import SearchDropdown from './SearchDropdown.astro';
 import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
-import { languagePath, localizePath, translator } from '../data/i18n.mjs';
-const { lang = 'en', transparent = false } = Astro.props;
+import { languagePath as defaultLanguagePath, localizePath, translator } from '../data/i18n.mjs';
+const { lang = 'en', transparent = false, productLanguages } = Astro.props;
+const languagePath = (path, locale) => defaultLanguagePath(path, locale, productLanguages);
 const languages = [
   { code: 'en', name: 'English', flag: 'gb' },
   { code: 'zh', name: '中文', flag: 'cn' },

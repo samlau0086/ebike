@@ -58,7 +58,7 @@ test('上下两种 breadcrumb 均传入分类，保留当前位置及无分类�
   for (const [type, prop, fallback] of [['Blog', 'title', 'Blog'], ['Product', 'name', 'Products']]) {
     const component = await readFile(new URL(`../src/components/${type}Breadcrumb.astro`, import.meta.url), 'utf8');
     assert.match(component, /const category = categories\[0\]/);
-    assert.ok(component.includes(`category?.name || '${fallback}'`));
+    assert.ok(component.includes(type === 'Product' ? "category?.name || t('Products')" : `category?.name || '${fallback}'`));
     assert.ok(component.includes(`category?.href || '/${fallback.toLowerCase()}/'`));
     assert.ok(component.includes(`<span aria-current="page">{${prop}}</span>`));
     const page = await readFile(new URL(type === 'Blog' ? '../src/pages/blog/[slug].astro' : '../src/components/ProductDetail.astro', import.meta.url), 'utf8');

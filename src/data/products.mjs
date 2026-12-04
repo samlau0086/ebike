@@ -1,4 +1,12 @@
 import { createCachedLoader } from './cached-loader.mjs';
+import { localizePath, normalizeLocale } from './i18n.mjs';
+
+// WPML 的地区代码映射到前端实际提供的四种语言。
+export function productLocale(code) {
+  const base = typeof code === 'string' ? code.toLowerCase().replace(/_/g, '-').split('-')[0] : 'en';
+  return ['en', 'zh', 'hi', 'pt'].includes(base) ? base : null;
+}
+export const productPath = (slug, lang = 'en') => localizePath(`/product/${encodeURIComponent(slug)}/`, lang);
 
 const media = 'sourceUrl altText';
 const detailFields = (omitted = new Set()) => `tagline heroBackground ${omitted.has('catalogParameters') ? '' : 'catalogParameters'}
@@ -12,8 +20,9 @@ const types = ['SimpleProduct', 'VariableProduct', 'ExternalProduct', 'GroupProd
 
 export function productsQuery(withAcf = true, withTransparentHeader = true, omitted = new Set()) {
   return `query ProductDetails($after: String) {
-    products(first: 100, after: $after) {
-      nodes { slug name shortDescription image { ${media} }
+    products(first: 100, after: $after, where: { language: "all" }) {
+      nodes { databaseId status language { code } translations { databaseId slug status language { code } }
+        slug name shortDescription image { ${media} }
         productCategories(first: 100) { nodes { id slug name uri } }
         galleryImages(first: 100) { nodes { ${media} } }
         ${types.map(type => `... on ${type} { sku ${withAcf ? `hanchiProductDetail { ${withTransparentHeader ? 'transparentHeader' : ''} ${detailFields(omitted)} }` : ''} }`).join('\n')}
@@ -74,6 +83,8 @@ export function normalizeProduct(node) {
   })).filter(group => group.title && group.rows.length);
   const colors = list(acf.colors).map(item => ({ specificationTitle: plainText(item.specificationTitle) || 'Available specifications', name: plainText(item.name), swatch: color(item.swatch), images: images(item.images, name) })).filter(item => item.name);
   return {
+    id: node.databaseId, lang: productLocale(node.language?.code),
+    translationIds: list(node.translations).filter(item => item.status === 'publish').map(item => item.databaseId).filter(Number.isInteger),
     slug: node.slug, name, sku: plainText(node.sku), description: plainText(node.shortDescription),
     categories: normalizeCategories(node.productCategories, '/product-category/'),
     tagline: plainText(acf.tagline), background: color(acf.heroBackground) || '#eef0ed',
@@ -126,9 +137,12 @@ export async function fetchProducts(endpoint, fetcher = fetch, warn = console.wa
     const connection = result.data?.products;
     if (!Array.isArray(connection?.nodes) || !connection.pageInfo) throw new Error('产品 GraphQL 数据格式无效');
     for (const node of connection.nodes) {
+      if (node.status && node.status !== 'publish') continue;
       const product = normalizeProduct(node);
-      if (products.has(product.slug)) throw new Error(`产品 slug 重复：${product.slug}`);
-      products.set(product.slug, product);
+      if (!product.lang) continue;
+      const key = `${product.lang}:${product.slug}`;
+      if (products.has(key)) throw new Error(`产品 slug 重复：${key}`);
+      products.set(key, product);
     }
     if (!connection.pageInfo.hasNextPage) break;
     after = connection.pageInfo.endCursor;
@@ -138,7 +152,54 @@ export async function fetchProducts(endpoint, fetcher = fetch, warn = console.wa
   return [...products.values()];
 }
 
-export const getProducts = createCachedLoader(endpoint => fetchProducts(endpoint));
+export const getAllProducts = createCachedLoader(endpoint => fetchProducts(endpoint));
+
+// 每个不可变产品快照只建立一次双向关联，兼容译文仅回指源产品的情况。
+const translationGroups = new WeakMap();
+export function relatedProducts(product, products) {
+  if (!translationGroups.has(products)) {
+    const byId = new Map(products.filter(item => item.id != null).map(item => [item.id, item]));
+    const order = new Map(products.map((item, index) => [item, index]));
+    const neighbors = new Map(products.map(item => [item, new Set()]));
+    for (const item of products) for (const id of item.translationIds || []) {
+      const target = byId.get(id);
+      if (target) { neighbors.get(item).add(target); neighbors.get(target).add(item); }
+    }
+    const groups = new Map();
+    for (const item of products) {
+      if (groups.has(item)) continue;
+      const members = new Set([item]);
+      for (const member of members) for (const target of neighbors.get(member)) members.add(target);
+      const group = [...members].sort((a, b) => order.get(a) - order.get(b));
+      for (const member of members) groups.set(member, group);
+    }
+    translationGroups.set(products, groups);
+  }
+  // 元数据中存在但未成功读取的译文，不视为已生成页面。
+  return translationGroups.get(products).get(product) || [];
+}
+
+export function productLanguagePaths(product, products) {
+  return Object.fromEntries(relatedProducts(product, products).map(item => [item.lang || 'en', productPath(item.slug, item.lang || 'en')]));
+}
+
+export function selectProducts(products, lang = 'en') {
+  const locale = normalizeLocale(lang);
+  return products.filter(product => {
+    if ((product.lang || 'en') === locale) return true;
+    return (product.lang || 'en') === 'en' && !relatedProducts(product, products).some(item => item.lang === locale);
+  });
+}
+
+const localizedSnapshots = new WeakMap();
+export async function getProducts(endpoint, lang = 'en') {
+  const products = await getAllProducts(endpoint);
+  if (!localizedSnapshots.has(products)) localizedSnapshots.set(products, new Map());
+  const snapshots = localizedSnapshots.get(products);
+  const locale = normalizeLocale(lang);
+  if (!snapshots.has(locale)) snapshots.set(locale, selectProducts(products, locale));
+  return snapshots.get(locale);
+}
 
 export function productJsonLd(product) {
   return JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: product.name,

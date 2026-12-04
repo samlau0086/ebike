@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../Header.astro';
+import Footer from '../Footer.astro';
+import RFQModal from '../RFQModal.astro';
+import ProductDetail from '../ProductDetail.astro';
+import { productJsonLd } from '../../data/products.mjs';
+import { translator } from '../../data/i18n.mjs';
+import '../../styles.css';
+const { product, lang = 'en', productLanguages } = Astro.props;
+const t = translator(lang);
+---
+<BaseLayout title={`${product.name} | Hanchi`} description={product.description || t('Explore product details and discuss your requirements with Hanchi.')}>
+  <script slot="head" type="application/ld+json" set:html={productJsonLd(product)} />
+  <Header lang={lang} transparent={product.transparentHeader} productLanguages={productLanguages} />
+  <main><ProductDetail product={product} lang={lang} /></main>
+  <Footer lang={lang} /><RFQModal lang={lang} />
+</BaseLayout>

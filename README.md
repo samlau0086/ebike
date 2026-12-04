@@ -25,9 +25,9 @@
 
 Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab；顶部分类 Tab 为真实链接，点击或按 Enter 直接进入后台菜单配置的产品分类页面，支持 Ctrl/Command 点击和新标签页打开。触屏点击分类同样直接跳转，Sub Tab 仍只切换内容。键盘可用 Enter/Space 操作菜单入口与 Sub Tab、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片显示菜单项名称、链接及关联 WooCommerce 产品的图片；没有可用图片时只显示文字，不读取产品描述。四级以下菜单不会在 Mega Menu 内显示。
 
-Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构建时生成对应分类页（支持层级路径），复用产品目录布局。分类产品沿用目录现有的菜单归类规则：只展示该分类下 Sub Tab 中配置的产品，不自动读取 WooCommerce 分类归属；未配置产品时显示空分类提示。分类标题、产品和空态在构建时生成，关闭 JavaScript 也能查看；每页六项的分页需要 JavaScript。分类页导航提供全部产品和其他分类的直接链接。外链及其他现存页面仍使用原菜单目标；中文、Hindi 和 Portuguese 菜单共用 PRIMARY 数据，站内产品分类链接分别添加 `/zh/`、`/hi/`、`/pt/` 前缀，并生成对应语言分类页。分类名称、后台描述与产品内容沿用后台原文，不自动翻译；已带语言前缀的菜单链接不会重复添加前缀，查询参数和锚点保持不变。
+Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构建时生成对应分类页（支持层级路径），复用产品目录布局。分类产品沿用目录现有的菜单归类规则：只展示该分类下 Sub Tab 中配置的产品，不自动读取 WooCommerce 分类归属；未配置产品时显示空分类提示。分类标题、产品和空态在构建时生成，关闭 JavaScript 也能查看；每页六项的分页需要 JavaScript。分类页导航提供全部产品和其他分类的直接链接。外链及其他现存页面仍使用原菜单目标；中文、Hindi 和 Portuguese 菜单共用 PRIMARY 数据，站内产品分类链接分别添加 `/zh/`、`/hi/`、`/pt/` 前缀，并生成对应语言分类页。分类名称和分类描述沿用后台菜单及分类数据，产品优先读取对应语言译文，不自动翻译；已带语言前缀的菜单链接不会重复添加前缀，查询参数和锚点保持不变。
 
-四语产品目录 `/products/`、`/zh/products/`、`/hi/products/` 和 `/pt/products/` 在构建时读取 WooCommerce 产品及产品详情 ACF：卡片使用产品名称、主图、`tagline` 和产品级 `catalog_parameters`（每行一项）；未填写时回退规格行中勾选的前四项重点参数，链接到现有英文产品详情。此目录参数不改变详情页的核心参数。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。目录界面使用对应语言，产品内容和分类名称沿用后台数据，不自动翻译。
+四语产品目录 `/products/`、`/zh/products/`、`/hi/products/` 和 `/pt/products/` 在构建时读取 WooCommerce 产品及产品详情 ACF：卡片使用产品名称、主图、`tagline` 和产品级 `catalog_parameters`（每行一项）；未填写时回退规格行中勾选的前四项重点参数，优先链接对应语言的已发布产品译文，缺译文时链接英文产品详情。此目录参数不改变详情页的核心参数。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。目录界面使用对应语言，产品内容优先读取后台对应译文；分类名称沿用菜单配置，不自动翻译。
 
 分类横幅正文读取 WooCommerce 产品分类原生 Description；横幅图片和介绍区标题、说明使用分类 ACF，未配置各字段时分别使用原有默认值。菜单二级项必须关联真实产品分类，分类页面及目录筛选才能读取分类内容；全部产品使用默认值。字段表与导入方法见 [产品分类 ACF 文档](docs/ACF-PRODUCT-CATEGORY.md)，可导入 [字段组 JSON](docs/acf-product-category.json)。字段组未注册时保留原生描述并使用默认 ACF 内容。修改后台后须重新构建。默认横幅仍为临时远程图片，上线前须替换为获批准素材。
 
@@ -37,7 +37,7 @@ Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构
 
 在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
 
-后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文、Hindi 和 Portuguese 页面将首页、产品概览、定制、关于、联系及站内产品分类映射到各自语言前缀，核心菜单标题使用对应译文；其余后台项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 英文产品详情及菜单驱动的四语产品分类路由，产品详情尚无独立本地化路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
+后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文、Hindi 和 Portuguese 页面将首页、产品概览、定制、关于、联系及站内产品分类映射到各自语言前缀，核心菜单标题使用对应译文；其余后台项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 英文详情、`/zh/product/{slug}/`、`/hi/product/{slug}/`、`/pt/product/{slug}/` 译文详情及菜单驱动的四语分类路由；产品菜单链接按 WPML 翻译关联替换为目标语言的实际 slug，缺译文时保留英文入口。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 
 本地 Local 自签名证书需要由操作系统信任。当前 Node.js 22.23.4 环境可在 PowerShell 使用系统证书运行，例如：
 
@@ -55,11 +55,12 @@ npm run build
 - `/products/electric-bicycles/`
 - `/products/electric-two-wheelers/`
 - `/products/motorcycles/`
-- `/product/{slug}/` — WordPress 已公开产品的英文详情页
+- `/product/{slug}/` — WordPress 已公开英文产品详情页
+- `/zh/product/{slug}/`、`/hi/product/{slug}/`、`/pt/product/{slug}/` — 对应语言已公开译文详情，使用译文自己的 slug；缺译文不生成占位详情页
 - `/product-category/{slug}/` — Products 二级菜单配置的英文产品分类页
-- `/zh/product-category/{slug}/` — 中文产品分类页，支持层级路径，分类名称及产品内容沿用后台原文
-- `/hi/product-category/{slug}/` — Hindi 产品分类页，支持层级路径，后台内容沿用原文
-- `/pt/product-category/{slug}/` — Portuguese 产品分类页，支持层级路径，后台内容沿用原文
+- `/zh/product-category/{slug}/` — 中文产品分类页，支持层级路径，产品优先使用中文译文
+- `/hi/product-category/{slug}/` — Hindi 产品分类页，支持层级路径，产品优先使用 Hindi 译文
+- `/pt/product-category/{slug}/` — Portuguese 产品分类页，支持层级路径，产品优先使用 Portuguese 译文
 - `/oem-odm/` — 定制与合作能力
 - `/about/` — 公司与集团架构
 - `/contact/` — 询价表单
@@ -170,11 +171,11 @@ Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服
 
 结果页通过 URL 的 `q` 参数读取关键词，例如 `/search/?q=Electric%20Bicycles`、`/zh/search/?q=电动自行车`、`/hi/search/` 或 `/pt/search/`，使用相同索引和匹配逻辑。页面展示输入框、结果数量、标题、摘要及可选图片，并提供对应语言的无结果提示与网络失败重试按钮。
 
-索引在 Astro 构建时复用现有 WordPress 查询，包含本地产品概览／定制／关于／联系页面、WooCommerce 产品详情、菜单实际生成的产品分类页、Blog 列表和公开文章。产品匹配名称、SKU、短描述、标语及目录参数，文章匹配标题、摘要、标签与正文文本；不读取私有用户数据，不提供价格或库存查询。仅索引已生成的站内路径，按 URL 去重。四语核心本地页面使用对应译文；后台产品、分类和文章仍保留后台原文并链接到现有英文详情路由，不自动翻译或虚构本地化详情页。
+索引在 Astro 构建时复用现有 WordPress 查询，包含本地产品概览／定制／关于／联系页面、WooCommerce 产品详情、菜单实际生成的产品分类页、Blog 列表和公开文章。产品匹配名称、SKU、短描述、标语及目录参数，文章匹配标题、摘要、标签与正文文本；不读取私有用户数据，不提供价格或库存查询。仅索引已生成的站内路径，按 URL 去重。四语核心本地页面使用对应译文；产品索引优先收录对应语言已公开译文及其实际详情路径，缺译文时收录英文回退产品，不重复收录已被译文替代的英文源产品。产品分类链接使用当前语言前缀，分类名称仍来自菜单；文章仍链接英文详情，不自动翻译。
 
 搜索需要 JavaScript，采用大小写不敏感的子串匹配，多个空格分隔的词必须全部命中，标题匹配优先；输入最多 120 个字符。结果文本使用 `textContent` 渲染，索引加载校验站内链接，搜索页保留 `noindex, follow`。这是静态内容快照搜索，不是运行时后台实时查询；后台发布、修改或删除内容后必须重新构建并部署，确保 HTML 与 JSON 索引一起更新。部署后若 CDN 缓存 JSON，应同步刷新 `/search-index/*.json`。
 
-新增或修改本地可搜索页面时仍需维护 `src/data/search.mjs`；产品、菜单分类及文章由 `src/data/search-index.mjs` 自动组装，无需手动登记。无需新增依赖、环境变量、WordPress 插件或数据库 Migration，沿用 `WORDPRESS_GRAPHQL_URL`，查询失败会中止构建而不是生成残缺索引。本地分类概览的占位配图仍不代表真实产品。
+新增或修改本地可搜索页面时仍需维护 `src/data/search.mjs`；产品、菜单分类及文章由 `src/data/search-index.mjs` 自动组装，无需手动登记。无需新增前端依赖、环境变量或数据库 Migration，沿用 `WORDPRESS_GRAPHQL_URL` 及下述 WPML 后台依赖，查询失败会中止构建而不是生成残缺索引。本地分类概览的占位配图仍不代表真实产品。
 
 `tests/search-dropdown.test.mjs` 覆盖动态索引、语言与路径、AJAX 缓存和失败重试、输入防抖及输入法合成、异步竞态、键盘选择、关闭与清空、空白提交、无结果，以及结果页纯文本渲染和重试。已检查桌面导航联想与键盘产品跳转、390px 手机中文结果页的文章联想及无结果提示；后台仍含示例产品和默认文章，上线前须更换正式内容。
 
@@ -222,7 +223,27 @@ WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 
 
 Astro i18n 以英文为默认语言（URL 无前缀），简体中文使用 `/zh/`，Hindi 使用 `/hi/`，Portuguese 使用 `/pt/`。首页、关于、OEM/ODM、联系页统一由 `src/components/pages/` 中的共享组件渲染，因此四语页面具有完全一致的结构、图片、组件和交互；`page-translations.mjs` 提供页面文案，`ui-translations.mjs` 提供导航、页脚、产品目录、搜索和询价界面文案。
 
-语言切换器显示对应国旗，并优先保持首页、产品目录、分类、定制、关于、联系和搜索的当前对应路径；英文产品详情、Blog 等尚无本地化路由的页面切换语言时回到目标语言首页，避免生成不存在的链接。产品目录和分类页的界面文案已本地化，但 WordPress 产品名、分类名、描述、参数、文章及详情正文沿用后台原文。询价字段名和提交数据键在四种语言间保持一致；搜索索引按语言代码生成。
+语言切换器显示对应国旗，并优先保持首页、产品目录、分类、定制、关于、联系和搜索的当前对应路径。产品详情按 WPML 关联跳转对应已发布译文，可使用不同 slug；目标译文不存在时跳转目标语言的产品目录。Blog 等尚无本地化路由的页面切换语言时仍回到目标语言首页。产品名、短描述、参数及 ACF 正文读取对应译文，不使用前端机器翻译；分类名称仍来自菜单或后台分类，文章仍沿用英文内容。询价字段名和提交数据键在四种语言间保持一致；搜索索引按语言代码生成。
+
+### 后台产品译文与发布流程
+
+后台需要已有的 WPML、WPML GraphQL、WooCommerce Multilingual、ACFML，以及 WooCommerce／ACF 的 WPGraphQL 扩展。产品查询通过 `where: { language: "all" }` 一次分页读取跨语言公开产品及 `language`、`translations` 关联，前端按语言选择译文并复用同一构建快照。本地已确认 WPML 语言代码 `en-us`、`zh-cn`、`hi`、`pt-pt`，分别映射前端 `en`（无前缀）、`zh`、`hi`、`pt`；不支持的语言不生成路由。语言／翻译字段不可查询时构建直接报错，不会静默生成英文假译文页。
+
+1. 在 WPML 中为英文产品建立对应语言的**关联译文**，不要新建无关联的独立产品来代替翻译。
+2. 补齐并发布译文的产品名称、slug、短描述、图片及产品详情 ACF。ACFML 字段的翻译／复制设置由后台维护，前端读取各译文实际返回的数据，不额外回填英文正文。仅填写字段而未发布的译文不会生成详情页。
+3. 执行 `npm run build`，部署完整 `dist/`。有译文的产品卡片、菜单和搜索会自动使用对应语言前缀及译文 slug，无需逐个修改前端链接。默认英文不添加 `/en/` 前缀。
+4. 缺译文时目录、菜单和搜索保留英文产品链接；在详情页切换到缺失语言时进入目标语言产品目录，不生成不存在的详情链接。
+5. 发布、修改或撤回译文后均须重新构建部署，HTML 与 `/search-index/*.json` 一起更新，并刷新 CDN 缓存。
+
+截至 2026-12-04，本地后台仅有三个已公开英文示例产品，尚无已发布关联译文。真实后台构建用于验证当前查询兼容性；四语详情、不同 slug、跨语言同 slug、缺译文与草稿过滤由隔离数据验证，正式译文仍需录入后验收。
+
+`tests/product-i18n.test.mjs` 随 `npm test` 执行，覆盖语言映射、分页及 ACF 降级、关联与回退、菜单／分类／搜索链接及缓存隔离。完整路由回归使用独立模拟 GraphQL 和随机临时构建目录，不连接或修改真实 WordPress、不覆盖常规 `dist/`；结束时自动清理临时产物。在 PowerShell 显式启用：
+
+```powershell
+$env:PRODUCT_I18N_BUILD_TEST='1'
+node --test tests/product-i18n-build.test.mjs
+Remove-Item Env:PRODUCT_I18N_BUILD_TEST
+```
 
 ## 文案采用的公司事实
 

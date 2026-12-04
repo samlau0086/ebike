@@ -4,7 +4,7 @@ import { uiTranslations } from './ui-translations.mjs';
 export const locales = ['en', 'zh', 'hi', 'pt'];
 export const normalizeLocale = lang => locales.includes(lang) ? lang : 'en';
 
-// 只为确实存在的本地页面添加语言前缀；后台正文沿用现有英文详情路由。
+// 添加前端语言前缀；调用方负责确保目标路由确实生成。
 export function localizePath(path, lang = 'en') {
   if (!/^\/(?!\/)/.test(path)) return path;
   const locale = normalizeLocale(lang);
@@ -12,7 +12,8 @@ export function localizePath(path, lang = 'en') {
   return locale === 'en' ? clean : `/${locale}${clean}`;
 }
 
-export function languagePath(path, lang) {
+export function languagePath(path, lang, productLanguages) {
+  if (productLanguages) return productLanguages[normalizeLocale(lang)] || localizePath('/products/', lang);
   const clean = path.replace(/^\/(?:zh|hi|pt)(?=\/|$)/, '') || '/';
   if (/^\/(?:$|about\/$|contact\/$|oem-odm\/$|search\/$|products\/$|product-category\/)/.test(clean)) return localizePath(clean, lang);
   return localizePath('/', lang);

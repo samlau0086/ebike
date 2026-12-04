@@ -1,20 +1,12 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import Header from '../../components/Header.astro';
-import Footer from '../../components/Footer.astro';
-import RFQModal from '../../components/RFQModal.astro';
-import ProductDetail from '../../components/ProductDetail.astro';
-import { getProducts, productJsonLd } from '../../data/products.mjs';
-import '../../styles.css';
+import ProductPage from '../../components/pages/ProductPage.astro';
+import { getProducts, getAllProducts, productLanguagePaths } from '../../data/products.mjs';
 export async function getStaticPaths() {
-  const products = await getProducts(import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql');
-  return products.map(product => ({ params: { slug: product.slug }, props: { product } }));
+  const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
+  const products = await getProducts(endpoint);
+  const all = await getAllProducts(endpoint);
+  return products.map(product => ({ params: { slug: product.slug }, props: { product, productLanguages: productLanguagePaths(product, all) } }));
 }
-const { product } = Astro.props;
+const { product, productLanguages } = Astro.props;
 ---
-<BaseLayout title={`${product.name} | Hanchi`} description={product.description || `${product.name} — explore product details and discuss your requirements with Hanchi.`}>
-  <script slot="head" type="application/ld+json" set:html={productJsonLd(product)} />
-  <Header transparent={product.transparentHeader} />
-  <main><ProductDetail product={product} /></main>
-  <Footer /><RFQModal />
-</BaseLayout>
+<ProductPage product={product} productLanguages={productLanguages} lang="en" />

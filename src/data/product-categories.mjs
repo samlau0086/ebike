@@ -1,15 +1,23 @@
 import { mapMenuUrl } from './primary-menu.mjs';
+import { productPath } from './products.mjs';
 
 // 分类页复用产品目录的菜单归类规则，不改变后台菜单或产品数据。
 export function buildProductCategories(menu, endpoint, products = [], content = new Map()) {
   const root = menu.find(item => mapMenuUrl(item.url, endpoint) === '/products/');
   return (root?.children || []).map((category, index) => {
-    const paths = new Set(category.children.flatMap(sub => sub.children.map(item => item.href)));
+    const paths = new Set(category.children.flatMap(sub => sub.children.map(item => item.href.split(/[?#]/)[0])));
+    const members = products.filter(product => paths.has(productPath(product.slug, product.lang || 'en')));
     return {
       name: category.label, href: category.href, key: `category-${index}`, ...content.get(category.connectedNode?.node?.id),
-      slugs: products.filter(product => paths.has(`/product/${encodeURIComponent(product.slug)}/`) || paths.has(`/product/${product.slug}/`)).map(product => product.slug),
+      slugs: members.map(product => product.slug),
+      productPaths: members.map(product => productPath(product.slug, product.lang || 'en')),
     };
   });
+}
+
+// 完整路径区分跨语言的同名 slug，同时兼容旧目录数据。
+export function categoryHasProduct(category, product) {
+  return category.productPaths ? category.productPaths.includes(productPath(product.slug, product.lang || 'en')) : category.slugs.includes(product.slug);
 }
 
 export function productCategoryPaths(categories, lang = 'en') {
@@ -33,6 +41,7 @@ export function withAssignedProductCategories(catalog, content = new Map(), lang
       if (!categories.has(href)) categories.set(href, {
         ...category, ...content.get(category.id), href, key: `assigned-${category.slug}`,
         slugs: catalog.products.filter(item => item.categories?.some(term => term.href === category.href)).map(item => item.slug),
+        productPaths: catalog.products.filter(item => item.categories?.some(term => term.href === category.href)).map(item => productPath(item.slug, item.lang || 'en')),
       });
     }
   }

@@ -1,7 +1,9 @@
 ---
-const { name, categories = [], bottom = false } = Astro.props;
+import { localizePath, translator } from '../data/i18n.mjs';
+const { name, categories = [], bottom = false, lang = 'en' } = Astro.props;
+const t = translator(lang);
 const category = categories[0];
 ---
-<nav class:list={['container', 'product-breadcrumb', { 'product-breadcrumb-bottom': bottom }]} aria-label="Breadcrumb">
-  <a href="/">Home</a><span aria-hidden="true">/</span><a href={category?.href || '/products/'}>{category?.name || 'Products'}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
+<nav class:list={['container', 'product-breadcrumb', { 'product-breadcrumb-bottom': bottom }]} aria-label={t('Breadcrumb')}>
+  <a href={localizePath('/', lang)}>{t('Home')}</a><span aria-hidden="true">/</span><a href={localizePath(category?.href || '/products/', lang)}>{category?.name || t('Products')}</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
 </nav>

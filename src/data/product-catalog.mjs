@@ -6,7 +6,7 @@ import { buildProductCategories } from './product-categories.mjs';
 export async function getProductCatalog(endpoint, lang = 'en') {
   // 路由生成时并行读取，页面直接复用 props，避免菜单请求之后再串行等待产品。
   const [products, menu, content] = await Promise.all([
-    getProducts(endpoint), getPrimaryMenu(endpoint, lang), getCategoryContent(endpoint),
+    getProducts(endpoint, lang), getPrimaryMenu(endpoint, lang), getCategoryContent(endpoint),
   ]);
   return { products, categories: buildProductCategories(menu, endpoint, products, content) };
 }

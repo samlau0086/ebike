@@ -1,4 +1,5 @@
 import { createCachedLoader } from './cached-loader.mjs';
+import { getAllProducts, productPath, relatedProducts } from './products.mjs';
 
 const query = `query PrimaryMenu($after: String) {
   menu(id: "PRIMARY", idType: LOCATION) {
@@ -92,5 +93,21 @@ export async function fetchPrimaryMenu(endpoint, fetcher = fetch) {
 
 const getMenuNodes = createCachedLoader(endpoint => fetchPrimaryMenu(endpoint));
 export async function getPrimaryMenu(endpoint, lang) {
-  return buildMenuTree(await getMenuNodes(endpoint), endpoint, lang);
+  const [nodes, products] = await Promise.all([getMenuNodes(endpoint), getAllProducts(endpoint)]);
+  return localizeProductMenu(buildMenuTree(nodes, endpoint, lang), products, lang);
+}
+
+export function localizeProductMenu(menu, products, lang = 'en') {
+  const paths = new Map();
+  for (const product of products) {
+    const group = relatedProducts(product, products);
+    const target = group.find(item => (item.lang || 'en') === lang) || group.find(item => (item.lang || 'en') === 'en') || product;
+    paths.set(productPath(product.slug, product.lang || 'en'), { href: productPath(target.slug, target.lang || 'en'), target: target === product ? null : target });
+  }
+  const visit = items => items.map(item => {
+    const url = new URL(item.href, 'https://frontend.invalid');
+    const match = url.origin === 'https://frontend.invalid' && paths.get(url.pathname);
+    return { ...item, ...(match ? { href: `${match.href}${url.search}${url.hash}`, ...(match.target ? { label: match.target.name, imageUrl: match.target.gallery?.[0]?.src || item.imageUrl } : {}) } : {}), children: visit(item.children) };
+  });
+  return visit(menu);
 }

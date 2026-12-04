@@ -228,7 +228,9 @@ test('细节图片带限制整个区块尺寸，不在移动端换行；模板�
   assert.match(css, /\.product-details-strip\{[^}]*gap:10px;/);
   assert.doesNotMatch(css, /\.product-details-strip\{[^}]*flex-wrap:wrap/);
   const template = readFileSync(new URL('../src/components/ProductDetail.astro', import.meta.url), 'utf8');
-  assert.ok(template.includes('p.colors[0].specificationTitle'));
+  assert.ok(template.includes('colors[0].specificationTitle'));
+  assert.ok(template.includes("t('Available specifications')"));
+  assert.ok(template.includes('gallery: p.gallery, colors'));
   assert.ok(template.includes("item.direction === 'image_right'"));
   assert.ok(!template.includes('Available colors'));
   assert.ok(!template.includes('data-selected-color'), '规格 Tab 旁不渲染重复的名称内容');

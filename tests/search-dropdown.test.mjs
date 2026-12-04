@@ -22,13 +22,13 @@ test('透明页头搜索面板不裁切联想列表，滚动与视口限高由�
 test('构建索引收录实际产品、菜单分类和文章，中文共享后台原文且路径去重', () => {
   const products = [{ slug: '测试 bike', name: 'City 100', sku: 'HC100', description: 'City commute', gallery: [{ src: 'https://example.com/bike.jpg' }], catalogParameters: ['48V'] }];
   const posts = [{ title: 'Factory news', href: '/blog/factory/', excerpt: 'New line', content: '<p>Assembly testing</p>', tags: [{ name: 'Export' }] }];
-  const categories = [{ name: 'City', href: '/product-category/city/', description: '<b>Daily rides</b>' }, { name: '外链', href: 'https://other.test/' }, { name: '重复', href: '/product-category/city/' }];
+  const categories = [{ name: 'City', href: '/zh/product-category/city/', description: '<b>Daily rides</b>' }, { name: '外链', href: 'https://other.test/' }, { name: '重复', href: '/zh/product-category/city/' }];
   const index = buildSearchIndex(products, posts, categories, 'zh');
   assert.ok(index.every(entry => entry.lang === 'zh'));
   assert.equal(searchContent('HC100', 'zh', index)[0].url, '/product/%E6%B5%8B%E8%AF%95%20bike/');
   assert.equal(searchContent('48V', 'zh', index)[0].title, 'City 100');
   assert.equal(searchContent('Assembly Export', 'zh', index)[0].url, '/blog/factory/');
-  assert.equal(index.filter(entry => entry.url === '/product-category/city/').length, 1);
+  assert.equal(index.filter(entry => entry.url === '/zh/product-category/city/').length, 1);
   assert.equal(index.some(entry => entry.url.startsWith('https:')), false);
   assert.equal(index.some(entry => entry.url === '/about/'), false);
   assert.equal(index.filter(entry => entry.type === 'article')[0].keywords.includes('<p>'), false);
