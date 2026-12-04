@@ -60,8 +60,10 @@ const popularSearches = [t('Electric Bicycles'), t('Electric Two-Wheelers'), t('
 <script>
   import { initHeaderScroll } from '../scripts/header-scroll.mjs';
   import { initProductsMenu } from '../scripts/products-menu.mjs';
+  import { initLanguageSwitcher } from '../scripts/language-switcher.mjs';
   initHeaderScroll();
   initProductsMenu();
+  initLanguageSwitcher();
   const toggle = document.querySelector<HTMLButtonElement>('[data-search-toggle]');
   const panel = document.querySelector<HTMLElement>('#site-search');
   const input = document.querySelector<HTMLInputElement>('#header-search-input');
