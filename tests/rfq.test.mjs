@@ -2,13 +2,79 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createPayload, submitRFQ, initRFQForms } from '../src/scripts/rfq.mjs';
+import { formatPhone, countryPhoneSelection, phonePopupPlacement } from '../src/scripts/phone.mjs';
 
-test('所有业务字段保留，Page URL 使用提交时地址，忽略前端伪造 IP', () => {
-  const data = new Map([['name', ' 测试 '], ['ip', '8.8.8.8'], ['page_url', 'https://wrong.example'], ['product_interest', 'Model A'], ['quantity', '500']]);
+test('国家与电话下拉共用居中 SVG 箭头，避免字符基线造成图标偏下', async () => {
+  for (const name of ['CountrySearchDropdown', 'PhoneField']) {
+    const source = await readFile(new URL(`../src/components/${name}.astro`, import.meta.url), 'utf8');
+    assert.match(source, /<DropdownChevron\s*\/>/);
+    assert.doesNotMatch(source, /⌄/);
+  }
+  const country = await readFile(new URL('../src/components/CountrySearchDropdown.astro', import.meta.url), 'utf8');
+  assert.match(country, /\.country-toggle\{[^}]*align-items:center;justify-content:center/);
+});
+
+test('区号下拉在下方空间足够时优先向下，不因上方更宽敞而上翻', () => {
+  const result = phonePopupPlacement({ left: 600, top: 432, bottom: 483 }, { left: 0, top: 0, width: 1298, height: 832 }, 300);
+  assert.equal(result.top, 488);
+  assert.equal(result.height, 300);
+});
+
+test('区号下拉下方不足时向上，筛选后的短面板紧贴输入框', () => {
+  const viewport = { left: 0, top: 0, width: 1298, height: 832 };
+  const rect = { left: 600, top: 700, bottom: 751 };
+  assert.equal(phonePopupPlacement(rect, viewport, 300).top, 395);
+  assert.equal(phonePopupPlacement(rect, viewport, 110).top, 585);
+  assert.equal(phonePopupPlacement(rect, viewport, 60).top, 756);
+});
+
+test('区号下拉约束手机宽度和键盘缩小后的可视区域', () => {
+  const result = phonePopupPlacement({ left: 220, top: 270, bottom: 321 }, { left: 0, top: 50, width: 390, height: 350 }, 300);
+  assert.equal(result.width, 354);
+  assert.equal(result.left, 18);
+  assert.equal(result.top, 50);
+  assert.equal(result.height, 215);
+});
+
+test('电话转换为 Gravity Forms 国际 JSON，支持本地号码、完整号码和可选留空', () => {
+  assert.equal(formatPhone('', 'CN'), '');
+  const cn = JSON.parse(formatPhone('187 3783 3333', 'CN'));
+  assert.equal(cn.e164, '+8618737833333');
+  assert.equal(cn.country, 'cn');
+  assert.ok(cn.national && cn.formatted);
+  assert.equal(JSON.parse(formatPhone('020 7946 0018', 'GB')).e164, '+442079460018');
+  assert.equal(JSON.parse(formatPhone('+49 30 901820', 'US')).e164, '+4930901820');
+  for (const value of ['123', 'abc', 'not a phone 18737833333', '+999123456789']) assert.throws(() => formatPhone(value, 'CN'), /INVALID_PHONE/);
+});
+
+test('国家改变自动同步，手动区号不被相同国家覆盖，清空再选可重新同步', () => {
+  assert.deepEqual(countryPhoneSelection('China', '', 'US'), { previousCountry: 'CN', selectedCode: 'CN' });
+  assert.deepEqual(countryPhoneSelection('China', 'CN', 'GB'), { previousCountry: 'CN', selectedCode: 'GB' });
+  assert.deepEqual(countryPhoneSelection('Germany', 'CN', 'GB'), { previousCountry: 'DE', selectedCode: 'DE' });
+  const cleared = countryPhoneSelection('', 'CN', 'GB');
+  assert.deepEqual(cleared, { previousCountry: '', selectedCode: 'GB' });
+  assert.equal(countryPhoneSelection('China', cleared.previousCountry, cleared.selectedCode).selectedCode, 'CN');
+});
+
+test('Phone ID 9 通过 WPGraphQL 提交，号码使用手动所选区号而不是 Country', async () => {
+  const data = new Map([['country', 'China'], ['phone_country', 'GB'], ['phone', '020 7946 0018']]);
+  const payload = createPayload(data, 'http://localhost:4321/contact/');
+  await submitRFQ('/graphql', payload, async (_, options) => {
+    const fields = JSON.parse(options.body).variables.input.fieldValues;
+    assert.equal(fields.find(field => field.id === 5).value, 'China');
+    assert.equal(JSON.parse(fields.find(field => field.id === 9).value).e164, '+442079460018');
+    assert.equal(fields.some(field => field.id === 8), false);
+    return { ok: true, json: async () => ({ data: { submitGfForm: { entry: { id: 'test' } } } }) };
+  });
+});
+
+test('前端字段与 Gravity Forms 结构一致，Page URL 使用提交时地址，忽略前端伪造 IP', () => {
+  const data = new Map([['name', ' 测试 '], ['ip', '8.8.8.8'], ['page_url', 'https://wrong.example'], ['country', 'China'], ['message', '需求']]);
   const payload = createPayload(data, 'http://localhost:4321/product/model/?q=%E4%B8%AD#rfq');
   assert.equal(payload.name, '测试');
-  assert.equal(payload.product_interest, 'Model A');
-  assert.equal(payload.quantity, '500');
+  assert.equal(payload.country, 'China');
+  assert.equal(payload.message, '需求');
+  for (const field of ['product_interest', 'cooperation_type', 'quantity']) assert.equal(field in payload, false);
   assert.equal(payload.page_url, 'http://localhost:4321/product/model/?q=%E4%B8%AD#rfq');
   assert.equal('ip' in payload, false);
 });
@@ -42,6 +108,14 @@ test('英文和中文联系页及弹窗复用同一组件，不再含占位投�
   }
   const form = await readFile(new URL('../src/components/RFQForm.astro', import.meta.url), 'utf8');
   for (const name of ['page_url', 'ip']) assert.match(form, new RegExp(`type="hidden" name="${name}"`));
+  assert.match(form, /CountrySearchDropdown/);
+  const country = await readFile(new URL('../src/components/CountrySearchDropdown.astro', import.meta.url), 'utf8');
+  const layout = await readFile(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  assert.match(country, /fi fi-\$\{country\.code\.toLowerCase\(\)\}/);
+  assert.match(country, /country-selected-flag/);
+  assert.doesNotMatch(country, /flagcdn\.com|String\.fromCodePoint/);
+  assert.match(layout, /flag-icons\/css\/flag-icons\.min\.css/);
+  for (const name of ['product_interest', 'cooperation_type', 'quantity']) assert.doesNotMatch(form, new RegExp(`name="${name}"`));
 });
 
 test('提交期间禁用按钮、防重复；失败保留输入，成功清空，恢复按钮及状态', async () => {

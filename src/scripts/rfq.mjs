@@ -1,19 +1,22 @@
+import { formatPhone } from './phone.mjs';
+
 /** 所有询价入口共用提交协议，IP 始终留给 WordPress 获取。 */
 export function createPayload(data, pageUrl) {
   const value = name => String(data.get(name) || '').trim();
   return Object.fromEntries([
-    ...['name', 'company', 'email', 'country', 'message', 'product_interest', 'cooperation_type', 'quantity', 'website'].map(name => [name, value(name)]),
+    ...['name', 'company', 'email', 'country', 'message', 'website'].map(name => [name, value(name)]),
     ['page_url', pageUrl],
+    ['phone', formatPhone(value('phone'), value('phone_country') || 'US')],
   ]);
 }
 
 export async function submitRFQ(endpoint, payload, fetcher = fetch) {
   if (payload.website) throw new Error('RFQ_SUBMISSION_FAILED');
-  const message = [payload.message, ...[['product_interest', 'Product interest'], ['cooperation_type', 'Cooperation type'], ['quantity', 'Estimated order quantity']].filter(([key]) => payload[key]).map(([key, label]) => `${label}: ${payload[key]}`)].filter(Boolean).join('\n\n');
   const input = { id: '1', fieldValues: [
     { id: 1, value: payload.name }, { id: 3, value: payload.company },
     { id: 4, emailValues: { value: payload.email } }, { id: 5, value: payload.country },
-    { id: 6, value: message }, { id: 7, value: payload.page_url },
+    { id: 6, value: payload.message }, { id: 7, value: payload.page_url },
+    { id: 9, value: payload.phone || '' },
   ] };
   const response = await fetcher(endpoint, {
     method: 'POST', credentials: 'omit',

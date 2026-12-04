@@ -8,16 +8,18 @@
 
 ```bash
 wp plugin activate headless-gravity-forms
-wp option update headless_gf_config '{"form_id":1,"fields":{"name":1,"company":3,"email":4,"country":5,"message":6,"page_url":7,"ip":8},"allowed_origins":["http://localhost:4321","http://127.0.0.1:4321","https://ebike.local","http://ebike.local"]}' --format=json
+wp option update headless_gf_config '{"form_id":1,"fields":{"name":1,"company":3,"email":4,"country":5,"phone":9,"message":6,"page_url":7,"ip":8},"allowed_origins":["http://localhost:4321","http://127.0.0.1:4321","https://ebike.local","http://ebike.local"]}' --format=json
 ```
 
 插件不提供后台配置页面。可通过 WP-CLI 或 `headless_gf_config` Filter 配置，不需要密钥。选项为空时拒绝提交，不自动创建或修改表单。迁移后需配置前端正式来源（协议、域名、端口精确匹配，无尾部斜线）。生产环境应移除本地开发来源，保留 HTTPS 正式来源。
 
-`name/company/country` 对应单行文本、`email` 对应邮箱、`message` 对应段落文本、`page_url/ip` 对应 Hidden。ID 不得重复，原表单仍由 Gravity Forms 管理；停用或卸载不会删除表单、Entries 或配置。
+`name/company/country` 对应单行文本、`email` 对应邮箱、`phone` 对应 Phone、`message` 对应段落文本、`page_url/ip` 对应 Hidden。前端 Country 使用可搜索 Combobox，但后端字段类型仍为 Gravity Forms 单行文本。ID 不得重复，原表单仍由 Gravity Forms 管理；停用或卸载不会删除表单、Entries 或配置。
+
+`phone` 映射为可选扩展：没有电话字段的旧站点可不配置；提交非空电话却缺少映射时会拒绝请求，避免静默丢失数据。当前 RFQ 使用字段 `9`，模式为 International (formatted)，前端通过 `libphonenumber-js` 生成 `country/national/formatted/e164` 四个字符串键，再将整个 JSON 字符串作为该字段的 `value` 提交（不是 GraphQL 对象）。插件校验结构、长度、国家代码及 E.164 格式，剔除额外键后交给原生 resolver 验证与保存。其他站点使用普通 Phone 模式时按文本处理并保留原生验证。插件不强制 Country 与电话国家一致，允许用户单独选择电话区号。
 
 ## 请求与行为
 
-浏览器向 `/graphql` 发送 JSON，包含 `query` 与 `variables.input`。使用 `SubmitGfFormInput` 的 `id` 和 `fieldValues`；邮箱使用 `emailValues.value`，其他当前字段使用 `value`。前端提交姓名（必填）、邮箱（必填）、公司、国家、Message 和 Page URL（必填），不提交 IP。产品兴趣、合作类型及数量在前端合并至 Message；`website` 蜜罐仅在前端检查，不构成服务端反机器人措施。请求返回 `errors { id message }` 与 `entry { id }`；只读取新提交 Entry 的标识，不查询其他客户数据。
+浏览器向 `/graphql` 发送 JSON，包含 `query` 与 `variables.input`。使用 `SubmitGfFormInput` 的 `id` 和 `fieldValues`；邮箱使用 `emailValues.value`，其他当前字段使用 `value`。前端提交姓名（必填）、邮箱（必填）、公司、国家、Phone、Message 和 Page URL（必填），不提交 IP；可见字段与后台 RFQ 结构一一对应。`website` 蜜罐仅在前端检查，不构成服务端反机器人措施。请求返回 `errors { id message }` 与 `entry { id }`；只读取新提交 Entry 的标识，不查询其他客户数据。
 
 扩展仅作用于配置的 RFQ 表单，其他表单仍遵循原插件行为。使用 `graphql_pre_mutate_and_get_payload` 包装原生 resolver，丢弃客户端 IP、草稿及 Entry 元数据，只传入经过校验的字段和固定提交参数。每次调用隔离并恢复 POST 状态，临时过滤器在异常时也清理。
 
@@ -37,6 +39,6 @@ WordPress 位于 CDN/反向代理后时，必须在服务器验证可信代理�
 
 ## 验证与维护
 
-前端填写测试资料后，进入 Forms → RFQ → Entries 核对七个字段，以及原生来源与 IP。部署插件源码更新后不需要改数据库表结构，已有 `headless_gf_config` 选项继续使用。修改表单或字段 ID 时同步修改选项和前端 `src/scripts/rfq.mjs` 的 mutation 输入；修改域名时更新来源白名单和 `PUBLIC_WORDPRESS_GRAPHQL_URL`，然后重新构建。浏览器需能访问并信任该端点，跨域预检由 WPGraphQL 处理；来源准入仍由本扩展在服务端检查。
+前端填写测试资料后，进入 Forms → RFQ → Entries 核对八个字段（包括电话），以及原生来源与 IP。部署插件源码更新后不需要改数据库表结构，已有 `headless_gf_config` 选项继续使用；新增 Phone 时需补充 `fields.phone` 映射，本地 RFQ 为 `9`。修改表单或字段 ID 时同步修改选项和前端 `src/scripts/rfq.mjs` 的 mutation 输入；修改域名时更新来源白名单和 `PUBLIC_WORDPRESS_GRAPHQL_URL`，然后重新构建。浏览器需能访问并信任该端点，跨域预检由 WPGraphQL 处理；来源准入仍由本扩展在服务端检查。
 
 从项目根目录执行 `npm test`，以及 `php tests/wordpress-rfq.test.php`（PHP 需启用 mbstring）。真实通知邮件与生产可信代理应单独验收。

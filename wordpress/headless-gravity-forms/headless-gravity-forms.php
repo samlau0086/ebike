@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Headless Gravity Forms Bridge
  * Description: 为 WPGraphQL Gravity Forms 原生提交增加来源限制、校验与服务端隐藏字段。
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.0
  * Requires PHP: 8.0
  */
@@ -58,14 +58,14 @@ function submit(array $data, string $request_origin, ?callable $resolver = null)
     if (strlen(json_encode($data)) > 24000) {
         return failure('payload_too_large', 413);
     }
-    $limits = ['name' => 200, 'company' => 200, 'email' => 254, 'country' => 200, 'message' => 10000, 'product_interest' => 200, 'cooperation_type' => 200, 'quantity' => 200, 'page_url' => 2048, 'website' => 200];
+    $limits = ['name' => 200, 'company' => 200, 'email' => 254, 'country' => 200, 'phone' => 1000, 'message' => 10000, 'product_interest' => 200, 'cooperation_type' => 200, 'quantity' => 200, 'page_url' => 2048, 'website' => 200];
     $values = [];
     foreach ($limits as $key => $limit) {
         $value = $data[$key] ?? '';
         if (!is_string($value) || mb_strlen($value) > $limit) {
             return failure('invalid_fields', 422);
         }
-        $values[$key] = $key === 'page_url' ? trim($value) : ($key === 'message' ? sanitize_textarea_field($value) : sanitize_text_field($value));
+        $values[$key] = in_array($key, ['page_url', 'phone'], true) ? trim($value) : ($key === 'message' ? sanitize_textarea_field($value) : sanitize_text_field($value));
     }
     if ($values['website'] !== '' || $values['name'] === '' || !is_email($values['email'])) {
         return failure('invalid_fields', 422);
@@ -85,6 +85,27 @@ function submit(array $data, string $request_origin, ?callable $resolver = null)
     }
     $fields = $settings['fields'] ?? [];
     $types = ['name' => 'text', 'company' => 'text', 'email' => 'email', 'country' => 'text', 'message' => 'textarea', 'page_url' => 'hidden', 'ip' => 'hidden'];
+    // Phone 映射可选，兼容仍未添加电话字段的站点。
+    if (isset($fields['phone'])) {
+        $types['phone'] = 'phone';
+        if ($values['phone'] !== '') {
+            $phone_fields = array_filter($form['fields'], fn($field) => (int) $field->id === (int) $fields['phone']);
+            $phone_field = reset($phone_fields);
+            if (($phone_field->phoneFormat ?? '') === 'formatted') {
+                $phone = json_decode($values['phone'], true);
+                if (!is_array($phone)) return failure('invalid_fields', 422);
+                foreach (['country', 'national', 'formatted', 'e164'] as $key) {
+                    if (!isset($phone[$key]) || !is_string($phone[$key]) || strlen($phone[$key]) > 100 || sanitize_text_field($phone[$key]) !== $phone[$key]) return failure('invalid_fields', 422);
+                }
+                if (!preg_match('/^[a-zA-Z]{2}$/D', $phone['country']) || !preg_match('/^\+[1-9][0-9]{1,14}$/D', $phone['e164'])) return failure('invalid_fields', 422);
+                $values['phone'] = json_encode(array_intersect_key($phone, array_flip(['country', 'national', 'formatted', 'e164'])));
+            } else {
+                $values['phone'] = sanitize_text_field($values['phone']);
+            }
+        }
+    } elseif ($values['phone'] !== '') {
+        return failure('invalid_form_configuration', 503);
+    }
     foreach ($types as $key => $type) {
         $matches = array_filter($form['fields'], fn($field) => (int) $field->id === (int) ($fields[$key] ?? 0) && $field->type === $type);
         if (count($matches) !== 1) {

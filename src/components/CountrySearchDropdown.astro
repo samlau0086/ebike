@@ -1,0 +1,131 @@
+---
+const { lang = 'en', name = 'country', required = false, id = `${name}-search` } = Astro.props;
+const zh = lang === 'zh';
+import { countries } from '../data/countries.mjs';
+import DropdownChevron from './DropdownChevron.astro';
+const searchLabel = zh ? '搜索国家或地区' : 'Search country / region';
+---
+<div class="country-field" data-country-search>
+  <label for={id}>{zh ? '国家/地区' : 'Country / Region'}{required ? ' *' : ''}</label>
+  <div class="country-combobox">
+    <div class="country-input-wrap">
+      <span class="country-selected-flag" aria-hidden="true" hidden></span>
+      <input id={id} name={name} type="text" maxlength="200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls={`${id}-options`} autocomplete="off" placeholder={searchLabel} required={required} />
+      <button type="button" class="country-toggle" aria-label={zh ? '显示国家列表' : 'Show country options'} aria-controls={`${id}-options`} aria-expanded="false" tabindex="-1"><DropdownChevron /></button>
+    </div>
+    <div class="country-popup" hidden>
+      <ul id={`${id}-options`} role="listbox" aria-label={zh ? '国家或地区选项' : 'Country or region options'}></ul>
+      <p class="country-empty" hidden>{zh ? '未找到匹配的国家或地区。' : 'No countries or regions found.'}</p>
+    </div>
+    <span class="country-announcement" role="status" aria-live="polite"></span>
+  </div>
+</div>
+
+<script define:vars={{ countries }}>
+  document.querySelectorAll('[data-country-search]').forEach(field => {
+    if (field.dataset.bound) return;
+    field.dataset.bound = 'true';
+    const input = field.querySelector('input');
+    const toggle = field.querySelector('.country-toggle');
+    const popup = field.querySelector('.country-popup');
+    const list = field.querySelector('ul');
+    const empty = field.querySelector('.country-empty');
+    const announcement = field.querySelector('.country-announcement');
+    const selectedFlag = field.querySelector('.country-selected-flag');
+    let filtered = countries;
+    let active = -1;
+    const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const close = () => {
+      popup.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      active = -1;
+    };
+    const highlight = index => {
+      active = index;
+      [...list.children].forEach((option, itemIndex) => option.classList.toggle('is-active', itemIndex === active));
+      const option = list.children[active];
+      if (option) {
+        input.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    const choose = country => {
+      input.value = country.name;
+      validate();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      close();
+    };
+    const open = query => {
+      const term = normalize(query);
+      filtered = countries.filter(country => normalize(country.name).includes(term) || country.code.toLowerCase().includes(term));
+      list.replaceChildren(...filtered.map((country, index) => {
+        const option = document.createElement('li');
+        option.id = `${input.id}-option-${index}`;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(country.name === input.value));
+        const flag = document.createElement('span');
+        flag.className = `fi fi-${country.code.toLowerCase()}`;
+        flag.setAttribute('aria-hidden', 'true');
+        option.append(flag, document.createTextNode(country.name));
+        option.addEventListener('pointerdown', event => event.preventDefault());
+        option.addEventListener('click', () => choose(country));
+        option.addEventListener('pointermove', () => highlight(index));
+        return option;
+      }));
+      empty.hidden = filtered.length > 0;
+      announcement.textContent = filtered.length ? `${filtered.length} options available.` : empty.textContent;
+      popup.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-expanded', 'true');
+      highlight(-1);
+    };
+    const validate = () => {
+      const match = countries.find(country => normalize(country.name) === normalize(input.value));
+      input.setCustomValidity(input.value && !match ? 'Please select a country or region from the list.' : '');
+      selectedFlag.className = `country-selected-flag${match ? ` fi fi-${match.code.toLowerCase()}` : ''}`;
+      selectedFlag.hidden = !match;
+      input.classList.toggle('has-flag', Boolean(match));
+      return match;
+    };
+    input.addEventListener('focus', () => open(input.value));
+    input.addEventListener('input', () => { validate(); open(input.value); });
+    input.addEventListener('blur', () => { const match = validate(); if (match) input.value = match.name; });
+    toggle.addEventListener('mousedown', event => event.preventDefault());
+    toggle.addEventListener('click', () => { if (popup.hidden) { input.focus(); open(input.value); } else close(); });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (popup.hidden) open(input.value);
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        if (filtered.length) highlight(active < 0 ? (direction === 1 ? 0 : filtered.length - 1) : (active + direction + filtered.length) % filtered.length);
+      } else if (event.key === 'Enter' && !popup.hidden) {
+        event.preventDefault();
+        if (active >= 0) choose(filtered[active]);
+        else if (filtered.length === 1) choose(filtered[0]);
+      } else if (event.key === 'Escape') close();
+    });
+    document.addEventListener('pointerdown', event => { if (!field.contains(event.target)) close(); });
+    input.form?.addEventListener('reset', () => { input.value = ''; validate(); close(); });
+  });
+</script>
+
+<style>
+  .country-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .country-combobox{position:relative}
+  .country-input-wrap{position:relative}
+  .country-field .country-input-wrap input{padding-right:42px}
+  .country-field .country-input-wrap input.has-flag{padding-left:45px}
+  .country-selected-flag{position:absolute;left:13px;top:50%;z-index:1;transform:translateY(-50%);width:22px;box-shadow:0 0 0 1px rgba(20,43,39,.12)}
+  .country-toggle{position:absolute;right:1px;top:1px;bottom:1px;display:flex;align-items:center;justify-content:center;width:42px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer}
+  .country-popup{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:30;border:1px solid var(--line);background:#fff;box-shadow:0 10px 25px rgba(16,31,53,.16);font-size:16px;font-weight:400}
+  .country-popup ul{list-style:none;margin:0;padding:5px 0;max-height:250px;overflow-y:auto}
+  .country-popup :global(li){display:flex;align-items:center;gap:11px;padding:10px 13px;cursor:pointer}
+  .country-popup :global(li.is-active),.country-popup :global(li:hover){background:#fff0e5}
+  .country-popup :global(li[aria-selected=true]){font-weight:700}
+  .country-popup :global(li .fi){width:22px;flex:0 0 22px;box-shadow:0 0 0 1px rgba(20,43,39,.12)}
+  .country-empty{margin:0;padding:12px 13px;color:var(--muted)}
+  .country-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .country-field [hidden]{display:none}
+</style>

@@ -84,11 +84,17 @@ npm run preview
 
 ## RFQ 与 Gravity Forms
 
-中英文联系页、全站询价弹窗统一使用 `src/components/RFQForm.astro` 和 `src/scripts/rfq.mjs`，通过 WPGraphQL 原生 `submitGfForm` mutation 提交，不再使用 Formspree 或自定义 REST 提交路由。`PUBLIC_WORDPRESS_GRAPHQL_URL` 是浏览器可公开访问的提交地址，默认 `https://ebike.local/graphql`；与构建时使用的 `WORDPRESS_GRAPHQL_URL` 分别配置。部署到正式域名时须修改并重新构建，不能继续使用本地域名。没有新增 npm 依赖，也不改变 Astro 静态部署方式。
+中英文联系页、全站询价弹窗统一使用 `src/components/RFQForm.astro` 和 `src/scripts/rfq.mjs`，通过 WPGraphQL 原生 `submitGfForm` mutation 提交，不再使用 Formspree 或自定义 REST 提交路由。`PUBLIC_WORDPRESS_GRAPHQL_URL` 是浏览器可公开访问的提交地址，默认 `https://ebike.local/graphql`；与构建时使用的 `WORDPRESS_GRAPHQL_URL` 分别配置。部署到正式域名时须修改并重新构建，不能继续使用本地域名。国家选择器使用本地打包的 `flag-icons` 展示旗帜，不依赖操作系统 Emoji 字体或第三方图片服务；不改变 Astro 静态部署方式。
 
-WordPress 需启用 Gravity Forms、WPGraphQL、WPGraphQL for Gravity Forms，以及仓库内的 [Headless Gravity Forms Bridge](wordpress/headless-gravity-forms/README.md) 安全扩展，按插件文档配置表单 ID、字段映射和精确前端来源白名单。本地后端 RFQ 表单 ID 为 `1`，字段映射为 Full Name `1`、Company Name `3`、Email `4`、Country `5`、Message `6`、Page URL `7`、IP `8`。最后两个字段必须为 Hidden；插件不修改原表单结构、不创建数据库表。前端 mutation 的表单及字段 ID 当前按此结构配置；更换表单时需同时修改 `rfq.mjs` 与后端映射。
+WordPress 需启用 Gravity Forms、WPGraphQL、WPGraphQL for Gravity Forms，以及仓库内的 [Headless Gravity Forms Bridge](wordpress/headless-gravity-forms/README.md) 安全扩展，按插件文档配置表单 ID、字段映射和精确前端来源白名单。本地后端 RFQ 表单 ID 为 `1`，字段映射为 Full Name `1`、Company Name `3`、Email `4`、Country `5`、Phone `9`、Message `6`、Page URL `7`、IP `8`。最后两个字段必须为 Hidden；插件不修改原表单结构、不创建数据库表。前端 mutation 的表单及字段 ID 当前按此结构配置；更换表单时需同时修改 `rfq.mjs` 与后端映射。
 
-姓名、邮箱在前后端均必填，其他业务信息可选。产品兴趣、合作类型和预计采购数量追加至 Message，避免已有表单缺少字段导致信息丢失。Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服务端请求获取，浏览器不获取或提交 IP，也不调用第三方 IP 服务。字段及原生 Source URL / IP 同步保存，遵守后台禁止保存 IP 的隐私选项。反向代理后的真实 IP 必须配置可信代理，不能直接信任任意转发头；本地访问通常记录回环地址。
+前端可见字段与 Gravity Forms 后台结构保持一致：Full Name、Company Name、Email、Country、Phone、Message；Page URL 和 IP 为隐藏字段。Country 使用可搜索 Combobox 下拉，展示国家旗帜与名称，支持键盘导航和输入筛选，后端仍按 Gravity Forms 的单行文本字段保存。
+
+Phone 为可选电话字段，复用 `PhoneField.astro` 和 `src/scripts/phone.mjs`。Country 选定或改变时自动切换电话区号；区号也可手动选择，支持按国家名称、ISO 代码或区号搜索，不反向修改 Country。同一 Country 未改变时保留手选区号，再次改变 Country 时重新联动。区号默认美国 `+1`，成功清空表单时恢复默认值；联系页与弹窗各自独立。Country 和 Phone 共享 `src/data/countries.mjs` 国家数据，采用 `libphonenumber-js` 提供区号与号码格式化，本地国旗资源不依赖 Emoji。当前 Gravity Forms Phone 使用 International (formatted) 模式，提交 `country/national/formatted/e164` 四键 JSON 字符串；桥接插件校验结构，再由 Gravity Forms 原生验证及保存。
+
+区号下拉优先在输入框下方展开，仅下方空间不足且上方空间更多时向上展开；根据筛选后的实际面板高度定位，并随滚动、视口及移动端键盘变化更新位置。
+
+Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服务端请求获取，浏览器不获取或提交 IP，也不调用第三方 IP 服务。字段及原生 Source URL / IP 同步保存，遵守后台禁止保存 IP 的隐私选项。反向代理后的真实 IP 必须配置可信代理，不能直接信任任意转发头；本地访问通常记录回环地址。
 
 提交期间禁用按钮防止重复，成功后清空表单并显示提示，失败保留输入方便重试。表单需要 JavaScript。后端扩展原生 `submitGfForm`，校验来源及字段后调用该 mutation 的原生 resolver，保留 Gravity Forms 验证、通知和 Feed；成功代表 Entry 已保存，不保证邮件投递成功。浏览器同时检查 GraphQL 顶层错误、字段错误与 Entry ID，不把 HTTP 200 自动视为成功。来源限制、长度校验、前端蜜罐及每 IP 10 分钟 10 次的基础限流不替代生产环境防机器人保护。配置方式、安全限制和部署说明见插件 README。
 
@@ -109,7 +115,7 @@ npm test
 npm run build
 ```
 
-WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 8.0+ 和 mbstring）；这是隔离测试，不写真实 Entries。RFQ 的 Node.js 回归覆盖字段保留、隐藏信息、异常响应、重复提交、成功清空及失败保留；上线前还应实际提交并在 WordPress Entries 中核对字段，以及单独验收邮件送达。
+WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 8.0+ 和 mbstring）；这是隔离测试，不写真实 Entries。RFQ 的 Node.js 回归覆盖字段保留、隐藏信息、异常响应、重复提交、成功清空及失败保留，以及电话格式化、区号联动与 Phone 字段映射。PHP 测试包含电话 JSON 校验、空可选值及旧配置兼容；上线前还应实际提交并在 WordPress Entries 中核对字段，以及单独验收邮件送达。
 
 `npm test` 使用 Node.js 原生测试运行器，覆盖搜索、菜单链接映射、层级、分页和错误处理、Mega Menu 交互，以及产品数据归一化、查询降级、安全 URL、JSON-LD、ACF 字段唯一性和图集交互；透明页头测试覆盖顶部、下滚、回顶、页面恢复及关闭时不监听滚动。自动测试不代替真实浏览器验收。页面改动还应检查桌面与移动布局、子菜单、键盘操作及结果跳转。项目当前未配置独立 TypeScript 检查和 ESLint 命令。
 

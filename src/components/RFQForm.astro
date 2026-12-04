@@ -2,6 +2,9 @@
 const { lang = 'en', modal = false } = Astro.props;
 const zh = lang === 'zh';
 const endpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
+import CountrySearchDropdown from './CountrySearchDropdown.astro';
+import PhoneField from './PhoneField.astro';
+const fieldId = `rfq-${modal ? 'modal' : 'contact'}-${lang}`;
 ---
 <form class="rfq-form" data-rfq-form data-lang={lang} action={endpoint} method="POST">
   <input type="hidden" name="page_url" value="" />
@@ -10,10 +13,8 @@ const endpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https://ebike.
   <label>{zh?'姓名':'Full name'} *<input required maxlength="200" name="name" autocomplete="name" placeholder={zh?'您的姓名':'Your name'} /></label>
   <label>{zh?'公司名称':'Company name'}<input maxlength="200" name="company" autocomplete="organization" placeholder={zh?'公司名称':'Company name'} /></label>
   <label>{zh?'工作邮箱':'Business email'} *<input required maxlength="254" type="email" name="email" autocomplete="email" placeholder="name@company.com" /></label>
-  <label>{zh?'国家/地区':'Country / Region'}<input maxlength="200" name="country" autocomplete="country-name" placeholder={zh?'国家或地区':'Country or region'} /></label>
-  <label>{zh?'感兴趣的产品':'Product interest'}<select name="product_interest"><option value="">{zh?'请选择':'Select a product'}</option><option>Electric Bicycles</option><option>Electric Two-Wheelers</option><option>Motorcycles</option><option>OEM / ODM Project</option></select></label>
-  <label>{zh?'合作类型':'Cooperation type'}<select name="cooperation_type"><option>OEM</option><option>ODM</option><option>Bulk Purchase</option><option>Distributor / Importer</option></select></label>
-  {!modal && <label class="full-field">{zh?'预计采购数量':'Estimated order quantity'}<input maxlength="200" name="quantity" placeholder={zh?'例如：500 辆 / 年度采购需求':'e.g. 500 units / annual requirement'} /></label>}
+  <CountrySearchDropdown lang={lang} required={false} id={`${fieldId}-country`} />
+  <PhoneField lang={lang} id={`${fieldId}-phone`} />
   <label class="full-field">{zh?'项目需求':'Project details'}<textarea maxlength="10000" name="message" rows={modal?4:5} placeholder={zh?'请描述车型、配置、预计数量及目标市场…':'Tell us about your model, specifications, estimated quantity and target market…'}></textarea></label>
   <button class:list={['btn', modal?'btn-accent':'btn-dark', 'full-field']} type="submit">{zh?'提交询价':'Submit RFQ'} <span>↗</span></button>
   <p class="full-field form-note" data-form-status role="status" aria-live="polite" tabindex="-1"></p>

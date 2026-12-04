@@ -26,8 +26,8 @@ class GFAPI {
     public static $invalid = false;
     public static $properties = [];
     public static function get_form($id) {
-        $types = ['text', 'text', 'email', 'text', 'textarea', 'hidden', 'hidden'];
-        return ['id' => $id, 'is_active' => true, 'personalData' => ['preventIP' => self::$prevent_ip], 'fields' => array_map(fn($id, $type) => (object) compact('id', 'type'), [1,3,4,5,6,7,8], $types)];
+        $types = ['text', 'text', 'email', 'text', 'textarea', 'hidden', 'hidden', 'phone'];
+        return ['id' => $id, 'is_active' => true, 'personalData' => ['preventIP' => self::$prevent_ip], 'fields' => array_map(fn($id, $type) => (object) (compact('id', 'type') + ['phoneFormat' => 'formatted']), [1,3,4,5,6,7,8,9], $types)];
     }
     public static function update_entry_property($id, $key, $value) { self::$properties[$key] = $value; }
     public static function submit_form($id, $inputs) {
@@ -69,6 +69,16 @@ check(GFAPI::$properties['source_url'] === $valid['page_url'] && GFAPI::$propert
 check(str_contains(GFAPI::$inputs['input_6'], 'Model A') && str_contains(GFAPI::$inputs['input_6'], '500'), '额外业务字段写入 Message');
 check(!isset($filters['gform_entry_post_save_1']), '提交后清理临时过滤器');
 check(!isset($filters['gform_pre_validation']), '隐藏字段默认值仅在本次提交生效');
+// 旧配置不强制增加电话；显式映射后必须保留 GF 的四个 JSON 键。
+$phone = json_encode(['country' => 'cn', 'national' => '187 3783 3333', 'formatted' => '+86 187 3783 3333', 'e164' => '+8618737833333']);
+check(send_test($valid + ['phone' => $phone])->code === 'invalid_form_configuration', '没有电话映射时不静默丢弃号码');
+$settings['fields']['phone'] = 9;
+check(is_array(send_test($valid + ['phone' => $phone])) && json_decode(GFAPI::$inputs['input_9'], true)['e164'] === '+8618737833333', '格式化电话完整传递给原生 resolver');
+check(is_array(send_test($valid)) && GFAPI::$inputs['input_9'] === '', '电话为可选字段，可留空');
+foreach (['+8618737833333', '{broken', '{}', json_encode(['country' => 'CN', 'national' => [], 'formatted' => 'x', 'e164' => '+8618737833333']), json_encode(['country' => 'CN', 'national' => '123', 'formatted' => '<script>x</script>', 'e164' => '+8618737833333'])] as $invalid_phone) {
+    check(send_test($valid + ['phone' => $invalid_phone])->code === 'invalid_fields', '拒绝无效电话结构或不安全值');
+}
+$transients = [];
 foreach ([['email' => 'wrong'], ['name' => ''], ['company' => []], ['website' => 'spam'], ['page_url' => 'https://evil.example/'], ['message' => str_repeat('a', 10001)]] as $override) {
     check(send_test(array_replace($valid, $override)) instanceof WP_Error, '拒绝无效字段：' . array_key_first($override));
 }

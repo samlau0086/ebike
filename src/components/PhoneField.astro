@@ -1,0 +1,40 @@
+---
+const { lang = 'en', id = 'rfq-phone' } = Astro.props;
+const zh = lang === 'zh';
+import DropdownChevron from './DropdownChevron.astro';
+---
+<div class="phone-field" data-phone-field>
+  <label for={id}>{zh ? '电话' : 'Phone'}</label>
+  <div class="phone-inputs">
+    <input name="phone_country" type="hidden" value="US" />
+    <button type="button" class="phone-toggle" aria-expanded="false" aria-controls={`${id}-popup`} aria-label={zh ? '选择电话区号' : 'Select phone country code'}>
+      <span data-phone-flag aria-hidden="true"></span><span data-phone-prefix>+1</span><DropdownChevron />
+    </button>
+    <input id={id} name="phone" type="tel" maxlength="60" autocomplete="tel-national" placeholder={zh ? '电话号码' : 'Phone number'} />
+  </div>
+  <div id={`${id}-popup`} class="phone-popup" data-phone-popup hidden>
+    <input type="search" role="combobox" aria-label={zh ? '搜索国家或区号' : 'Search country or code'} aria-expanded="false" aria-autocomplete="list" aria-controls={`${id}-options`} autocomplete="off" placeholder={zh ? '搜索国家或区号' : 'Search country or code'} />
+    <ul id={`${id}-options`} role="listbox" aria-label={zh ? '电话区号' : 'Phone country codes'}></ul>
+    <p data-phone-empty hidden>{zh ? '没有匹配的国家或区号' : 'No countries or codes found.'}</p>
+  </div>
+</div>
+<script>
+  import { initPhoneFields } from '../scripts/phone.mjs';
+  initPhoneFields();
+</script>
+<style>
+  .phone-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .phone-inputs{display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0}
+  .phone-toggle{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:51px;border:1px solid var(--line);border-right:0;background:#fbfcfd;color:var(--ink);cursor:pointer;font-size:16px}
+  .phone-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .phone-inputs input{min-width:0;width:100%}
+  .phone-toggle :global(.fi),.phone-popup :global(.fi){width:22px;flex:0 0 22px;box-shadow:0 0 0 1px rgba(20,43,39,.12)}
+  .phone-popup{position:fixed;z-index:1100;border:1px solid var(--line);background:#fff;box-shadow:0 10px 25px rgba(16,31,53,.16);padding:9px 0 0;font-size:16px;font-weight:400}
+  .phone-popup>input{display:block;width:calc(100% - 18px);margin:0 9px 9px;padding:9px}
+  .phone-popup ul{list-style:none;padding:5px 0;margin:0;max-height:236px;overflow-y:auto;overscroll-behavior:contain}
+  .phone-popup :global(li){display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:11px;padding:10px 13px;cursor:pointer}
+  .phone-popup :global(li.is-active),.phone-popup :global(li:hover){background:#f0f3ed}
+  .phone-popup :global(li[aria-selected=true]){font-weight:700}
+  .phone-popup p{padding:12px;margin:0;color:var(--muted)}
+  .phone-field [hidden]{display:none}
+</style>
