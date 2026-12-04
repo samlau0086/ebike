@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import RFQModal from './RFQModal.astro';
+import SearchDropdown from './SearchDropdown.astro';
 import '../styles.css';
 const { lang = 'en' } = Astro.props;
 const zh = lang === 'zh';
@@ -12,10 +13,11 @@ const zh = lang === 'zh';
   <main class="search-page" data-search-page data-lang={lang}>
     <div class="search-results-sheet">
       <h1 class="sr-only">{zh ? '站内搜索' : 'Site search'}</h1>
-      <form class="search-results-form" action={zh ? '/zh/search/' : '/search/'} role="search">
+      <form class="search-results-form" action={zh ? '/zh/search/' : '/search/'} role="search" data-search-form data-search-lang={lang}>
         <label class="sr-only" for="results-search-input">{zh ? '搜索关键词' : 'Search keywords'}</label>
-        <input id="results-search-input" type="search" name="q" placeholder={zh ? '请输入搜索关键词…' : 'Please enter a keyword...'} required maxlength="120" />
+        <input id="results-search-input" type="search" name="q" placeholder={zh ? '请输入搜索关键词…' : 'Please enter a keyword...'} required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results-search-input-options" />
         <button type="submit" class="btn search-submit">{zh ? '搜索' : 'Search'}</button>
+        <SearchDropdown id="results-search-input" lang={lang} />
       </form>
       <p class="search-summary" data-search-summary role="status" aria-live="polite">{zh ? '请输入关键词，查找产品、定制合作及公司信息。' : 'Enter a keyword to explore our products, capabilities and company information.'}</p>
       <div class="search-results" data-search-results></div>
@@ -25,55 +27,6 @@ const zh = lang === 'zh';
   <Footer lang={lang}/><RFQModal lang={lang}/>
 </BaseLayout>
 <script>
-  import { searchContent } from '../data/search.mjs';
-  const root = document.querySelector<HTMLElement>('[data-search-page]');
-  const input = document.querySelector<HTMLInputElement>('#results-search-input');
-  const summary = document.querySelector<HTMLElement>('[data-search-summary]');
-  const list = document.querySelector<HTMLElement>('[data-search-results]');
-  const query = (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 120);
-  if (root && input && summary && list && query) {
-    const zh = root.dataset.lang === 'zh';
-    input.value = query;
-    const results = searchContent(query, zh ? 'zh' : 'en');
-    document.title = zh ? `${query} - 搜索 | 瀚驰` : `${query} - Search | Hanchi`;
-    summary.replaceChildren(document.createTextNode(zh ? '为您找到相关结果，共 ' : 'We have found relevant results for you regarding '));
-    const count = document.createElement('strong');
-    count.textContent = String(results.length);
-    summary.append(count, document.createTextNode(zh ? ' 项。' : ' items.'));
-    if (!results.length) {
-      const empty = document.createElement('div');
-      empty.className = 'search-empty';
-      const heading = document.createElement('h2');
-      heading.textContent = zh ? '未找到相关结果' : 'No results found';
-      const hint = document.createElement('p');
-      hint.textContent = zh ? '请尝试其他关键词，例如“电动自行车”“摩托车”或“OEM”。' : 'Try another keyword, such as “Electric Bicycles”, “Motorcycles” or “OEM”.';
-      empty.append(heading, hint);
-      list.append(empty);
-    }
-    for (const result of results) {
-      const article = document.createElement('article');
-      article.className = 'search-result';
-      const link = document.createElement('a');
-      link.href = result.url;
-      link.className = 'search-result-link';
-      const copy = document.createElement('div');
-      const title = document.createElement('h2');
-      title.textContent = result.title;
-      const description = document.createElement('p');
-      description.textContent = result.description;
-      copy.append(title, description);
-      link.append(copy);
-      if (result.image) {
-        const image = document.createElement('img');
-        image.src = result.image;
-        image.alt = zh ? '站内占位配图，非实际产品照片' : 'Illustrative stock photo, not an actual product';
-        image.width = 320;
-        image.height = 200;
-        image.loading = 'lazy';
-        link.append(image);
-      }
-      article.append(link);
-      list.append(article);
-    }
-  }
+  import { initSearchPage } from '../scripts/search.mjs';
+  initSearchPage();
 </script>

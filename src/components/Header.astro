@@ -1,5 +1,6 @@
 ---
 import MenuItem from './MenuItem.astro';
+import SearchDropdown from './SearchDropdown.astro';
 import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
 const { lang = 'en', transparent = false } = Astro.props;
 const zh = lang === 'zh';
@@ -37,10 +38,11 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
 </header>
 <section id="site-search" class="search-panel" aria-label={zh ? '站内搜索' : 'Site search'} hidden>
   <div class="search-panel-inner">
-    <form class="search-panel-form" action={searchPath} role="search">
+    <form class="search-panel-form" action={searchPath} role="search" data-search-form data-search-lang={lang}>
       <label class="sr-only" for="header-search-input">{zh ? '搜索关键词' : 'Search keywords'}</label>
-      <input id="header-search-input" name="q" type="search" placeholder={zh ? '请输入搜索关键词' : 'Please enter your keywords'} required maxlength="120" />
+      <input id="header-search-input" name="q" type="search" placeholder={zh ? '请输入搜索关键词' : 'Please enter your keywords'} required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="header-search-input-options" />
       <button class="icon-button" type="submit" aria-label={zh ? '搜索' : 'Search'}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
+      <SearchDropdown id="header-search-input" lang={lang} />
     </form>
     <button class="search-close icon-button" data-search-close aria-label={zh ? '关闭搜索' : 'Close search'}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
     <div class="popular-searches"><span>{zh ? '热门搜索：' : 'Popular searches:'}</span>{popularSearches.map(term => <a href={`${searchPath}?q=${encodeURIComponent(term)}`}>{term}</a>)}</div>
@@ -57,6 +59,7 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
   function closeSearch() {
     if (!panel || !toggle) return;
     panel.hidden = true;
+    input?.form?.dispatchEvent(new Event('search:close'));
     toggle.setAttribute('aria-expanded', 'false');
     toggle.focus();
   }
@@ -70,6 +73,7 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
   });
   document.querySelector('[data-search-close]')?.addEventListener('click', closeSearch);
   document.querySelector('[data-menu-toggle]')?.addEventListener('click', () => {
+    input?.form?.dispatchEvent(new Event('search:close'));
     if (panel && toggle) { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
   });
   document.addEventListener('keydown', event => {
