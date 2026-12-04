@@ -1,6 +1,7 @@
 // 仅收录已存在的页面；产品照片沿用站内占位图，不代表实际产品。
 const bicycleImage = 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=640&q=80';
 const motorcycleImage = 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=640&q=80';
+import { localizePath, translate } from './i18n.mjs';
 
 export const searchPages = [
   { lang: 'en', title: 'Electric Bicycles', url: '/products/electric-bicycles/', description: 'Electric bicycles for daily commuting and short-distance mobility. Discuss product configurations, bulk purchasing and export coordination.', keywords: 'ebike e-bike bicycle bikes commuting', image: bicycleImage },
@@ -16,10 +17,16 @@ export const searchPages = [
   { lang: 'zh', title: '联系我们', url: '/zh/contact/', description: '提交目标市场、产品需求与采购计划，与瀚驰团队沟通报价和合作事宜。', keywords: '联系 询价 报价 采购 邮箱 电话 RFQ' },
 ];
 
-// 新增语言暂复用英文页面内容，避免把尚未翻译的内容伪装成已本地化文案。
+// 核心静态页面复用同一套结构，并为搜索索引提供对应语言文案与路径。
 for (const lang of ['hi', 'pt']) {
-  for (const page of searchPages.filter(item => item.lang === 'en' && !item.url.startsWith('/products/'))) {
-    searchPages.push({ ...page, lang, url: `/${lang}${page.url}` });
+  for (const page of searchPages.filter(item => item.lang === 'en' && ['/products/', '/oem-odm/', '/about/', '/contact/'].includes(item.url))) {
+    searchPages.push({
+      ...page,
+      lang,
+      url: localizePath(page.url, lang),
+      title: translate(lang, page.title),
+      description: translate(lang, page.description),
+    });
   }
 }
 

@@ -91,3 +91,7 @@
 .mega-group{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
 .mega-subtabs{display:flex;flex-direction:column;align-items:stretch;gap:4px}.mega-subtab{border:0;background:none;text-align:left;padding:8px 10px;font:600 16px 'DM Sans',sans-serif;color:var(--muted);cursor:pointer}.mega-subtab:hover,.mega-subtab.active{color:#268044;background:#f3f8ed}.mega-subtab:focus-visible{outline:2px solid #268044;outline-offset:2px}.mega-subpanels [hidden]{display:none}
 @media(max-width:680px){.site-header nav{position:absolute;left:0;transform:none;align-items:stretch;white-space:normal}.mega-group{grid-template-columns:1fr;gap:8px}.mega-group h3{margin:0}}
+
+/* Hindi 使用明确的天城文字体，避免系统字体回退造成字形和行高不一致。 */
+html:lang(hi) body{font-family:'Noto Sans Devanagari','DM Sans',Arial,sans-serif}
+html:lang(hi) h1,html:lang(hi) h2,html:lang(hi) h3,html:lang(hi) h4{font-family:'Noto Sans Devanagari',Manrope,'DM Sans',sans-serif;letter-spacing:-.02em}

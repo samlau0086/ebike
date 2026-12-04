@@ -2,35 +2,34 @@
 import MenuItem from './MenuItem.astro';
 import SearchDropdown from './SearchDropdown.astro';
 import { getPrimaryMenu, mapMenuUrl } from '../data/primary-menu.mjs';
+import { languagePath, localizePath, translator } from '../data/i18n.mjs';
 const { lang = 'en', transparent = false } = Astro.props;
-const zh = lang === 'zh';
 const languages = [
-  { code: 'en', name: 'English', flag: 'gb', href: '/' },
-  { code: 'zh', name: '中文', flag: 'cn', href: '/zh/' },
-  { code: 'hi', name: 'हिन्दी', flag: 'in', href: '/hi/' },
-  { code: 'pt', name: 'Português', flag: 'pt', href: '/pt/' },
+  { code: 'en', name: 'English', flag: 'gb' },
+  { code: 'zh', name: '中文', flag: 'cn' },
+  { code: 'hi', name: 'हिन्दी', flag: 'in' },
+  { code: 'pt', name: 'Português', flag: 'pt' },
 ];
 const currentLanguage = languages.find(item => item.code === lang) ?? languages[0];
-const localized = ['zh', 'hi', 'pt'].includes(lang);
-const prefix = localized ? `/${lang}` : '';
+const t = translator(lang);
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 const nav = await getPrimaryMenu(endpoint, lang);
 const productsMenu = nav.find(item => mapMenuUrl(item.url, endpoint) === '/products/' && item.children.length > 0);
-const searchPath = `${prefix}/search/`;
-const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'] : ['Electric Bicycles', 'Electric Two-Wheelers', 'Motorcycles', 'OEM'];
+const searchPath = localizePath('/search/', lang);
+const popularSearches = [t('Electric Bicycles'), t('Electric Two-Wheelers'), t('Motorcycles'), 'OEM'];
 ---
 <header class:list={['site-header', { 'site-header-transparent': transparent }]} data-transparent-header={transparent ? '' : undefined}>
-  <a class="brand" href={zh ? '/zh/' : '/'} aria-label="Hanchi home"><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a>
-  <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
+  <a class="brand" href={localizePath('/', lang)} aria-label={t('Hanchi home')}><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a>
+  <button class="menu-toggle" data-menu-toggle aria-label={t('Toggle navigation')}>☰</button>
   <nav data-nav>
     {nav.map(item => item === productsMenu ? <div class="nav-product-item"><button class="nav-product-trigger" data-products-toggle aria-expanded="false" aria-controls="products-mega">{item.label}<svg class="nav-product-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div> : <MenuItem item={item} />)}
   </nav>
-  <div class="header-actions"><details class="language-switcher"><summary class="lang-switch" aria-label={`Language: ${currentLanguage.name}`}><span class={`fi fi-${currentLanguage.flag}`} aria-hidden="true"></span><span>{currentLanguage.name}</span><svg class="language-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="m2 4 3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="language-dropdown" aria-label="Select language">{languages.map(item => <a class:list={['language-option', { 'is-current': item.code === lang }]} href={item.href} hreflang={item.code} lang={item.code} aria-current={item.code === lang ? 'page' : undefined}><span class={`fi fi-${item.flag}`} aria-hidden="true"></span><span>{item.name}</span>{item.code === lang && <span class="language-current-mark" aria-hidden="true">✓</span>}</a>)}</div></details><button class="search-toggle icon-button" data-search-toggle aria-label={zh ? '打开搜索' : 'Open search'} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
+  <div class="header-actions"><details class="language-switcher"><summary class="lang-switch" aria-label={`${t('Select language')}: ${currentLanguage.name}`}><span class={`fi fi-${currentLanguage.flag}`} aria-hidden="true"></span><span>{currentLanguage.name}</span><svg class="language-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="m2 4 3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="language-dropdown" aria-label={t('Select language')}>{languages.map(item => <a class:list={['language-option', { 'is-current': item.code === lang }]} href={languagePath(Astro.url.pathname, item.code)} hreflang={item.code} lang={item.code} aria-current={item.code === lang ? 'page' : undefined}><span class={`fi fi-${item.flag}`} aria-hidden="true"></span><span>{item.name}</span>{item.code === lang && <span class="language-current-mark" aria-hidden="true">✓</span>}</a>)}</div></details><button class="search-toggle icon-button" data-search-toggle aria-label={t('Open search')} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={localizePath('/contact/', lang)}>{t('Get a Quote')} <span>↗</span></a></div>
   {productsMenu && <div id="products-mega" class="products-mega" hidden>
     <div class="products-mega-inner">
       <div class="products-mega-tabs" role="group" aria-label={productsMenu.label}>
         {productsMenu.children.map((category, index) => <a class:list={['mega-tab', { active: index === 0 }]} href={category.href} target={category.target === '_blank' ? '_blank' : undefined} rel={category.target === '_blank' ? 'noopener noreferrer' : undefined} id={`mega-tab-${index}`} data-mega-tab={String(index)} aria-expanded={index === 0} aria-controls={`mega-panel-${index}`}>{category.label}</a>)}
-        <a class="mega-all-link" href={productsMenu.href}>{zh ? '全部产品' : 'All Products'} <span aria-hidden="true">↗</span></a>
+        <a class="mega-all-link" href={productsMenu.href}>{t('All Products')} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="products-mega-content">
         {productsMenu.children.map((category, index) => <div class:list={['mega-panel', { active: index === 0 }]} id={`mega-panel-${index}`} data-mega-panel={String(index)} role="region" aria-labelledby={`mega-tab-${index}`} hidden={index !== 0}>
@@ -38,23 +37,23 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
             <div class="mega-subtabs" role="tablist" aria-label={category.label} aria-orientation="vertical">
               {category.children.map((subtab, subIndex) => <button class:list={['mega-subtab', { active: subIndex === 0 }]} id={`mega-subtab-${index}-${subIndex}`} data-mega-subtab={`${index}-${subIndex}`} data-mega-category={String(index)} role="tab" aria-selected={subIndex === 0} aria-controls={`mega-subpanel-${index}-${subIndex}`}>{subtab.label}</button>)}
             </div>
-            <div class="mega-subpanels">{category.children.map((subtab, subIndex) => <div id={`mega-subpanel-${index}-${subIndex}`} data-mega-subpanel={`${index}-${subIndex}`} data-mega-category={String(index)} role="tabpanel" aria-labelledby={`mega-subtab-${index}-${subIndex}`} hidden={subIndex !== 0}><div class="mega-cards">{subtab.children.map(product => <a class:list={['mega-card', 'mega-card-menu', { 'has-image': product.imageUrl }]} href={product.href} target={product.target === '_blank' ? '_blank' : undefined} rel={product.target === '_blank' ? 'noopener noreferrer' : undefined}>{product.imageUrl && <img class="mega-card-image" src={product.imageUrl} alt="" width="110" height="112" loading="lazy" />}<div><strong>{product.label}</strong><em>{zh ? '了解更多' : 'Explore'} ↗</em></div></a>)}</div></div>)}</div>
+            <div class="mega-subpanels">{category.children.map((subtab, subIndex) => <div id={`mega-subpanel-${index}-${subIndex}`} data-mega-subpanel={`${index}-${subIndex}`} data-mega-category={String(index)} role="tabpanel" aria-labelledby={`mega-subtab-${index}-${subIndex}`} hidden={subIndex !== 0}><div class="mega-cards">{subtab.children.map(product => <a class:list={['mega-card', 'mega-card-menu', { 'has-image': product.imageUrl }]} href={product.href} target={product.target === '_blank' ? '_blank' : undefined} rel={product.target === '_blank' ? 'noopener noreferrer' : undefined}>{product.imageUrl && <img class="mega-card-image" src={product.imageUrl} alt="" width="110" height="112" loading="lazy" />}<div><strong>{product.label}</strong><em>{t('Explore')} ↗</em></div></a>)}</div></div>)}</div>
           </div>
         </div>)}
       </div>
     </div>
   </div>}
 </header>
-<section id="site-search" class="search-panel" aria-label={zh ? '站内搜索' : 'Site search'} hidden>
+<section id="site-search" class="search-panel" aria-label={t('Site search')} hidden>
   <div class="search-panel-inner">
     <form class="search-panel-form" action={searchPath} role="search" data-search-form data-search-lang={lang}>
-      <label class="sr-only" for="header-search-input">{zh ? '搜索关键词' : 'Search keywords'}</label>
-      <input id="header-search-input" name="q" type="search" placeholder={zh ? '请输入搜索关键词' : 'Please enter your keywords'} required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="header-search-input-options" />
-      <button class="icon-button" type="submit" aria-label={zh ? '搜索' : 'Search'}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
+      <label class="sr-only" for="header-search-input">{t('Search keywords')}</label>
+      <input id="header-search-input" name="q" type="search" placeholder={t('Please enter your keywords')} required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="header-search-input-options" />
+      <button class="icon-button" type="submit" aria-label={t('Search')}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
       <SearchDropdown id="header-search-input" lang={lang} />
     </form>
-    <button class="search-close icon-button" data-search-close aria-label={zh ? '关闭搜索' : 'Close search'}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
-    <div class="popular-searches"><span>{zh ? '热门搜索：' : 'Popular searches:'}</span>{popularSearches.map(term => <a href={`${searchPath}?q=${encodeURIComponent(term)}`}>{term}</a>)}</div>
+    <button class="search-close icon-button" data-search-close aria-label={t('Close search')}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
+    <div class="popular-searches"><span>{t('Popular searches:')}</span>{popularSearches.map(term => <a href={`${searchPath}?q=${encodeURIComponent(term)}`}>{term}</a>)}</div>
   </div>
 </section>
 <script>

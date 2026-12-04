@@ -4,24 +4,25 @@ import Header from './Header.astro';
 import Footer from './Footer.astro';
 import RFQModal from './RFQModal.astro';
 import SearchDropdown from './SearchDropdown.astro';
+import { localizePath, translator } from '../data/i18n.mjs';
 import '../styles.css';
 const { lang = 'en' } = Astro.props;
-const zh = lang === 'zh';
+const t = translator(lang);
 ---
-<BaseLayout title={zh ? '站内搜索 | 河南瀚驰科技集团' : 'Search | Hanchi Electric Mobility'} description={zh ? '搜索瀚驰产品、定制合作与公司信息。' : 'Search Hanchi products, OEM and ODM capabilities, and company information.'} noindex>
+<BaseLayout title={t('Search | Hanchi Electric Mobility')} description={t('Search Hanchi products, OEM and ODM capabilities, and company information.')} noindex>
   <Header lang={lang}/>
   <main class="search-page" data-search-page data-lang={lang}>
     <div class="search-results-sheet">
-      <h1 class="sr-only">{zh ? '站内搜索' : 'Site search'}</h1>
-      <form class="search-results-form" action={zh ? '/zh/search/' : '/search/'} role="search" data-search-form data-search-lang={lang}>
-        <label class="sr-only" for="results-search-input">{zh ? '搜索关键词' : 'Search keywords'}</label>
-        <input id="results-search-input" type="search" name="q" placeholder={zh ? '请输入搜索关键词…' : 'Please enter a keyword...'} required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results-search-input-options" />
-        <button type="submit" class="btn search-submit">{zh ? '搜索' : 'Search'}</button>
+      <h1 class="sr-only">{t('Site search')}</h1>
+      <form class="search-results-form" action={localizePath('/search/', lang)} role="search" data-search-form data-search-lang={lang}>
+        <label class="sr-only" for="results-search-input">{t('Search keywords')}</label>
+        <input id="results-search-input" type="search" name="q" placeholder={t('Please enter a keyword...')} required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results-search-input-options" />
+        <button type="submit" class="btn search-submit">{t('Search')}</button>
         <SearchDropdown id="results-search-input" lang={lang} />
       </form>
-      <p class="search-summary" data-search-summary role="status" aria-live="polite">{zh ? '请输入关键词，查找产品、定制合作及公司信息。' : 'Enter a keyword to explore our products, capabilities and company information.'}</p>
+      <p class="search-summary" data-search-summary role="status" aria-live="polite">{t('Enter a keyword to explore our products, capabilities and company information.')}</p>
       <div class="search-results" data-search-results></div>
-      <noscript><p>{zh ? '请启用 JavaScript 以查看搜索结果，或通过导航浏览产品与公司信息。' : 'Please enable JavaScript to view search results, or use the navigation to browse our products and company information.'}</p></noscript>
+      <noscript><p>{t('Please enable JavaScript to view search results, or use the navigation to browse our products and company information.')}</p></noscript>
     </div>
   </main>
   <Footer lang={lang}/><RFQModal lang={lang}/>

@@ -104,10 +104,15 @@ test('POST JSON 不携带登录凭证，只接受明确成功响应', async () =
   await assert.rejects(submitRFQ('/graphql', {}, async () => ({ ok: true, json: async () => ({ errors: [{ message: 'rate_limited' }] }) })), error => error.code === 'rate_limited');
 });
 
-test('英文和中文联系页及弹窗复用同一组件，不再含占位投递', async () => {
-  for (const path of ['src/components/RFQModal.astro', 'src/pages/contact.astro', 'src/pages/zh/contact.astro']) {
+test('四种语言的联系页及弹窗复用同一表单组件，不再含占位投递', async () => {
+  for (const path of ['src/components/RFQModal.astro', 'src/components/pages/ContactPage.astro']) {
     const source = await readFile(new URL('../' + path, import.meta.url), 'utf8');
     assert.match(source, /<RFQForm/);
+    assert.doesNotMatch(source, /formspree|YOUR_FORM_ID/);
+  }
+  for (const [path, lang] of [['src/pages/contact.astro', 'en'], ['src/pages/zh/contact.astro', 'zh'], ['src/pages/hi/contact.astro', 'hi'], ['src/pages/pt/contact.astro', 'pt']]) {
+    const source = await readFile(new URL('../' + path, import.meta.url), 'utf8');
+    assert.match(source, new RegExp(`<ContactPage lang="${lang}"`));
     assert.doesNotMatch(source, /formspree|YOUR_FORM_ID/);
   }
   const form = await readFile(new URL('../src/components/RFQForm.astro', import.meta.url), 'utf8');

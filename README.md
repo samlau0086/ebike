@@ -1,13 +1,15 @@
 # 瀚驰电动出行企业网站
 
-面向河南瀚驰科技集团的响应式 B2B 企业网站，以英文为默认语言，提供中文页面及 Astro i18n 多语言基础。
+面向河南瀚驰科技集团的响应式 B2B 企业网站，以英文为默认语言，并提供简体中文、Hindi 和 Portuguese 页面。四种语言复用同一套页面结构、图片、组件与交互，只替换本地化文案及对应语言链接。
 
 ## 技术栈与目录
 
 使用 Astro 7、Astro 组件、JavaScript/TypeScript 和原生 CSS，采用 npm 管理依赖，构建为静态站点；导航、产品详情及 Blog 在构建时读取 WordPress 的 WPGraphQL，其他页面内容仍为本地静态内容，未接入身份认证。Blog 使用 `sanitize-html` 在构建时清理文章正文。
 
-- `src/pages/`：英文及 `zh/` 中文页面。
-- `src/components/`：导航、搜索结果、页脚及询价弹窗。
+- `src/pages/`：英文页面，以及 `zh/`、`hi/`、`pt/` 三组本地化路由入口。
+- `src/components/pages/`：首页、关于、OEM/ODM 和联系页的四语共享页面结构。
+- `src/components/`：导航、产品目录、搜索结果、页脚及询价弹窗等共享组件。
+- `src/data/i18n.mjs`、`src/data/page-translations.mjs`、`src/data/ui-translations.mjs`：语言路径、页面文案和通用界面译文。
 - `src/layouts/`：页面布局与元信息。
 - `src/data/search.mjs`、`src/data/search-index.mjs`：本地页面、WordPress 产品／分类／文章搜索索引及匹配逻辑。
 - `src/scripts/search.mjs`、`src/components/SearchDropdown.astro`：共用 AJAX 加载、搜索联想下拉与结果页交互。
@@ -23,9 +25,9 @@
 
 Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab；顶部分类 Tab 为真实链接，点击或按 Enter 直接进入后台菜单配置的产品分类页面，支持 Ctrl/Command 点击和新标签页打开。触屏点击分类同样直接跳转，Sub Tab 仍只切换内容。键盘可用 Enter/Space 操作菜单入口与 Sub Tab、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片显示菜单项名称、链接及关联 WooCommerce 产品的图片；没有可用图片时只显示文字，不读取产品描述。四级以下菜单不会在 Mega Menu 内显示。
 
-Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构建时生成对应分类页（支持层级路径），复用产品目录布局。分类产品沿用目录现有的菜单归类规则：只展示该分类下 Sub Tab 中配置的产品，不自动读取 WooCommerce 分类归属；未配置产品时显示空分类提示。分类标题、产品和空态在构建时生成，关闭 JavaScript 也能查看；每页六项的分页需要 JavaScript。分类页导航提供全部产品和其他分类的直接链接。外链及其他现存页面仍使用原菜单目标；中文菜单共用 PRIMARY 数据，站内产品分类链接加上 `/zh/` 前缀，并生成对应中文分类页，分类间导航和全部产品入口保持中文。分类名称与内容沿用后台原文，不自动翻译；已带 `/zh/` 的菜单链接不会重复添加前缀，查询参数和锚点保持不变。
+Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构建时生成对应分类页（支持层级路径），复用产品目录布局。分类产品沿用目录现有的菜单归类规则：只展示该分类下 Sub Tab 中配置的产品，不自动读取 WooCommerce 分类归属；未配置产品时显示空分类提示。分类标题、产品和空态在构建时生成，关闭 JavaScript 也能查看；每页六项的分页需要 JavaScript。分类页导航提供全部产品和其他分类的直接链接。外链及其他现存页面仍使用原菜单目标；中文、Hindi 和 Portuguese 菜单共用 PRIMARY 数据，站内产品分类链接分别添加 `/zh/`、`/hi/`、`/pt/` 前缀，并生成对应语言分类页。分类名称、后台描述与产品内容沿用后台原文，不自动翻译；已带语言前缀的菜单链接不会重复添加前缀，查询参数和锚点保持不变。
 
-产品目录 `/products/` 和 `/zh/products/` 在构建时读取 WooCommerce 产品及产品详情 ACF：卡片使用产品名称、主图、`tagline` 和产品级 `catalog_parameters`（每行一项）；未填写时回退规格行中勾选的前四项重点参数，链接到英文产品详情。此目录参数不改变详情页的核心参数。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。中文目录的产品内容和分类名称沿用后台数据，不自动翻译。
+四语产品目录 `/products/`、`/zh/products/`、`/hi/products/` 和 `/pt/products/` 在构建时读取 WooCommerce 产品及产品详情 ACF：卡片使用产品名称、主图、`tagline` 和产品级 `catalog_parameters`（每行一项）；未填写时回退规格行中勾选的前四项重点参数，链接到现有英文产品详情。此目录参数不改变详情页的核心参数。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。目录界面使用对应语言，产品内容和分类名称沿用后台数据，不自动翻译。
 
 分类横幅正文读取 WooCommerce 产品分类原生 Description；横幅图片和介绍区标题、说明使用分类 ACF，未配置各字段时分别使用原有默认值。菜单二级项必须关联真实产品分类，分类页面及目录筛选才能读取分类内容；全部产品使用默认值。字段表与导入方法见 [产品分类 ACF 文档](docs/ACF-PRODUCT-CATEGORY.md)，可导入 [字段组 JSON](docs/acf-product-category.json)。字段组未注册时保留原生描述并使用默认 ACF 内容。修改后台后须重新构建。默认横幅仍为临时远程图片，上线前须替换为获批准素材。
 
@@ -35,7 +37,7 @@ Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构
 
 在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
 
-后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，站内产品分类映射到 `/zh/product-category/`，其余项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 产品详情及上述菜单驱动的中英文产品分类路由。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
+后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文、Hindi 和 Portuguese 页面将首页、产品概览、定制、关于、联系及站内产品分类映射到各自语言前缀，核心菜单标题使用对应译文；其余后台项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 英文产品详情及菜单驱动的四语产品分类路由，产品详情尚无独立本地化路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 
 本地 Local 自签名证书需要由操作系统信任。当前 Node.js 22.23.4 环境可在 PowerShell 使用系统证书运行，例如：
 
@@ -56,6 +58,8 @@ npm run build
 - `/product/{slug}/` — WordPress 已公开产品的英文详情页
 - `/product-category/{slug}/` — Products 二级菜单配置的英文产品分类页
 - `/zh/product-category/{slug}/` — 中文产品分类页，支持层级路径，分类名称及产品内容沿用后台原文
+- `/hi/product-category/{slug}/` — Hindi 产品分类页，支持层级路径，后台内容沿用原文
+- `/pt/product-category/{slug}/` — Portuguese 产品分类页，支持层级路径，后台内容沿用原文
 - `/oem-odm/` — 定制与合作能力
 - `/about/` — 公司与集团架构
 - `/contact/` — 询价表单
@@ -65,6 +69,8 @@ npm run build
 - `/category/{slug}/` — 已公开文章所属分类的英文归档页，支持层级路径
 - `/zh/` — 中文首页；产品、定制、关于、联系页面使用对应的 `/zh/` 前缀
 - `/zh/search/` — 中文搜索结果页
+- `/hi/` — Hindi 首页；产品、定制、关于、联系和搜索使用对应的 `/hi/` 前缀
+- `/pt/` — Portuguese 首页；产品、定制、关于、联系和搜索使用对应的 `/pt/` 前缀
 
 ## 本地启动
 
@@ -126,7 +132,7 @@ Blog 回归测试位于 `tests/blog.test.mjs`，随 `npm test` 执行，覆盖�
 
 ## RFQ 与 Gravity Forms
 
-中英文联系页、全站询价弹窗统一使用 `src/components/RFQForm.astro` 和 `src/scripts/rfq.mjs`，通过 WPGraphQL 原生 `submitGfForm` mutation 提交，不再使用 Formspree 或自定义 REST 提交路由。`PUBLIC_WORDPRESS_GRAPHQL_URL` 是浏览器可公开访问的提交地址，默认 `https://ebike.local/graphql`；与构建时使用的 `WORDPRESS_GRAPHQL_URL` 分别配置。部署到正式域名时须修改并重新构建，不能继续使用本地域名。国家选择器使用本地打包的 `flag-icons` 展示旗帜，不依赖操作系统 Emoji 字体或第三方图片服务；不改变 Astro 静态部署方式。
+四语联系页和全站询价弹窗统一使用 `src/components/RFQForm.astro` 和 `src/scripts/rfq.mjs`，通过 WPGraphQL 原生 `submitGfForm` mutation 提交，不再使用 Formspree 或自定义 REST 提交路由。界面标签、校验、提交状态和 Turnstile 语言随当前页面切换，字段名与提交数据协议保持一致。`PUBLIC_WORDPRESS_GRAPHQL_URL` 是浏览器可公开访问的提交地址，默认 `https://ebike.local/graphql`；与构建时使用的 `WORDPRESS_GRAPHQL_URL` 分别配置。部署到正式域名时须修改并重新构建，不能继续使用本地域名。国家选择器使用本地打包的 `flag-icons` 展示旗帜，不依赖操作系统 Emoji 字体或第三方图片服务；提交值中的国家名称仍使用英文标准名称，以保持后台数据一致。
 
 WordPress 需启用 Gravity Forms、WPGraphQL、WPGraphQL for Gravity Forms，以及仓库内的 [Headless Gravity Forms Bridge](wordpress/headless-gravity-forms/README.md) 安全扩展，按插件文档配置表单 ID、字段映射和精确前端来源白名单。本地后端 RFQ 表单 ID 为 `1`，字段映射为 Full Name `1`、Company Name `3`、Email `4`、Country `5`、Phone `9`、Message `6`、Page URL `7`、IP `8`。最后两个字段必须为 Hidden；插件不修改原表单结构、不创建数据库表。前端 mutation 的表单及字段 ID 当前按此结构配置；更换表单时需同时修改 `rfq.mjs` 与后端映射。Gravity Forms 返回公开字段校验错误时，桥接层保留 `errors { id message }`，前端显示具体可修正原因；配置、来源及服务端异常仍只显示受控通用错误。
 
@@ -142,7 +148,7 @@ Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服
 
 ### 可选 Turnstile 人机验证
 
-参考 belaroprecision 的 RFQ，接入 Cloudflare Turnstile。中英文联系页与全站弹窗共用实现，API 脚本在同页只加载一次，各表单单独持有 Token 和 widget；验证通过后才能提交，Token 过期、加载失败或验证异常时禁用提交并提示。提交成功或失败都会重置当前表单的验证，不影响另一表单；失败仍保留输入。验证区域不足 300px 或表单隐藏时采用 compact 尺寸，避免手机布局溢出。
+参考 belaroprecision 的 RFQ，接入 Cloudflare Turnstile。四语联系页与全站弹窗共用实现，API 脚本在同页只加载一次，各表单单独持有 Token 和 widget；验证通过后才能提交，Token 过期、加载失败或验证异常时禁用提交并提示。提交成功或失败都会重置当前表单的验证，不影响另一表单；失败仍保留输入。验证区域不足 300px 或表单隐藏时采用 compact 尺寸，避免手机布局溢出。
 
 启用步骤：
 
@@ -160,11 +166,11 @@ Page URL 在提交时自动读取当前页面完整网址；IP 从 WordPress 服
 
 透明页头（如 Blog Banner）下的搜索面板允许联想列表覆盖下方内容，不由外层面板滚动或裁切；列表自身按桌面／移动视口剩余高度限高滚动。
 
-导航与结果页的搜索框共用 AJAX dropdown：输入非空关键词后防抖 250ms，通过同源 `fetch` 按需加载 `/search-index/en.json` 或 `/search-index/zh.json`，显示最多五条建议（标题、摘要、可选图片）及“查看全部结果”。同语言的请求合并并在当前页面缓存；后续输入在浏览器内匹配，不为每次按键请求 WordPress。旧查询返回不覆盖新词，清空、关闭或点击外部会取消待展示结果；中文输入法合成期间不搜索。支持上下方向键选择、Enter 跳转、Escape 先关闭下拉，再按一次关闭导航搜索面板。加载、无结果与网络失败都有提示，失败后重新输入可重试。
+导航与结果页的搜索框共用 AJAX dropdown：输入非空关键词后防抖 250ms，通过同源 `fetch` 按需加载 `/search-index/en.json`、`zh.json`、`hi.json` 或 `pt.json`，显示最多五条建议（标题、摘要、可选图片）及“查看全部结果”。同语言的请求合并并在当前页面缓存；后续输入在浏览器内匹配，不为每次按键请求 WordPress。旧查询返回不覆盖新词，清空、关闭或点击外部会取消待展示结果；输入法合成期间不搜索。支持上下方向键选择、Enter 跳转、Escape 先关闭下拉，再按一次关闭导航搜索面板。加载、无结果与网络失败都有对应语言提示，失败后重新输入可重试。
 
-结果页通过 URL 的 `q` 参数读取关键词，例如 `/search/?q=Electric%20Bicycles` 或 `/zh/search/?q=电动自行车`，使用相同索引和匹配逻辑。页面展示输入框、结果数量、标题、摘要及可选图片，并提供无结果提示与网络失败重试按钮。
+结果页通过 URL 的 `q` 参数读取关键词，例如 `/search/?q=Electric%20Bicycles`、`/zh/search/?q=电动自行车`、`/hi/search/` 或 `/pt/search/`，使用相同索引和匹配逻辑。页面展示输入框、结果数量、标题、摘要及可选图片，并提供对应语言的无结果提示与网络失败重试按钮。
 
-索引在 Astro 构建时复用现有 WordPress 查询，包含本地产品概览／定制／关于／联系页面、WooCommerce 产品详情、菜单实际生成的产品分类页、Blog 列表和公开文章。产品匹配名称、SKU、短描述、标语及目录参数，文章匹配标题、摘要、标签与正文文本；不读取私有用户数据，不提供价格或库存查询。仅索引已生成的站内路径，按 URL 去重。中文本地页面使用中文内容；后台产品、分类和文章同时收录到两种语言索引，保留后台原文并链接到现有英文路由，不自动翻译或虚构中文详情页。
+索引在 Astro 构建时复用现有 WordPress 查询，包含本地产品概览／定制／关于／联系页面、WooCommerce 产品详情、菜单实际生成的产品分类页、Blog 列表和公开文章。产品匹配名称、SKU、短描述、标语及目录参数，文章匹配标题、摘要、标签与正文文本；不读取私有用户数据，不提供价格或库存查询。仅索引已生成的站内路径，按 URL 去重。四语核心本地页面使用对应译文；后台产品、分类和文章仍保留后台原文并链接到现有英文详情路由，不自动翻译或虚构本地化详情页。
 
 搜索需要 JavaScript，采用大小写不敏感的子串匹配，多个空格分隔的词必须全部命中，标题匹配优先；输入最多 120 个字符。结果文本使用 `textContent` 渲染，索引加载校验站内链接，搜索页保留 `noindex, follow`。这是静态内容快照搜索，不是运行时后台实时查询；后台发布、修改或删除内容后必须重新构建并部署，确保 HTML 与 JSON 索引一起更新。部署后若 CDN 缓存 JSON，应同步刷新 `/search-index/*.json`。
 
@@ -208,12 +214,15 @@ WordPress 桥接逻辑额外运行 `php tests/wordpress-rfq.test.php`（需 PHP 
 ## 字体与设计
 
 - 正文基础字号为 16px，原有更小字号已提高至 16px，以符合最小字号要求。
+- Hindi 页面使用 `Noto Sans Devanagari`，其余拉丁文字沿用 `DM Sans` 与 `Manrope`，减少天城文字体回退造成的排版差异。
 - 视觉方向为工业与出行 B2B，采用森林深绿、暖中性色背景、青柠点缀、大标题、摄影与明确的询价入口。
 - 布局为原创，以 LUYUAN 网站作为企业导航、产品探索和品牌叙事的高层参考，不复制其素材或代码。搜索界面参考提供的截图结构，同时沿用瀚驰品牌色。
 
 ## 多语言
 
-Astro i18n 以英文为默认语言（URL 无前缀），中文使用 `/zh/`，Hindi 使用 `/hi/`，Portuguese 使用 `/pt/`。询价字段名和提交数据键应在不同语言间保持一致；搜索索引按语言代码生成。Hindi 与 Portuguese 的完整页面翻译及语言切换入口仍待补齐；WordPress 产品、分类及文章内容沿用后台原文。
+Astro i18n 以英文为默认语言（URL 无前缀），简体中文使用 `/zh/`，Hindi 使用 `/hi/`，Portuguese 使用 `/pt/`。首页、关于、OEM/ODM、联系页统一由 `src/components/pages/` 中的共享组件渲染，因此四语页面具有完全一致的结构、图片、组件和交互；`page-translations.mjs` 提供页面文案，`ui-translations.mjs` 提供导航、页脚、产品目录、搜索和询价界面文案。
+
+语言切换器显示对应国旗，并优先保持首页、产品目录、分类、定制、关于、联系和搜索的当前对应路径；英文产品详情、Blog 等尚无本地化路由的页面切换语言时回到目标语言首页，避免生成不存在的链接。产品目录和分类页的界面文案已本地化，但 WordPress 产品名、分类名、描述、参数、文章及详情正文沿用后台原文。询价字段名和提交数据键在四种语言间保持一致；搜索索引按语言代码生成。
 
 ## 文案采用的公司事实
 

@@ -1,6 +1,7 @@
 ---
 const { lang = 'en', modal = false } = Astro.props;
-const zh = lang === 'zh';
+import { translator } from '../data/i18n.mjs';
+const t = translator(lang);
 const endpoint = import.meta.env.PUBLIC_WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '').trim();
 import CountrySearchDropdown from './CountrySearchDropdown.astro';
@@ -11,17 +12,17 @@ const fieldId = `rfq-${modal ? 'modal' : 'contact'}-${lang}`;
   <input type="hidden" name="page_url" value="" />
   <input type="hidden" name="ip" value="" />
   <div class="rfq-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
-  <label>{zh?'姓名':'Full name'} *<input required maxlength="200" name="name" autocomplete="name" placeholder={zh?'您的姓名':'Your name'} /></label>
-  <label>{zh?'公司名称':'Company name'}<input maxlength="200" name="company" autocomplete="organization" placeholder={zh?'公司名称':'Company name'} /></label>
-  <label>{zh?'工作邮箱':'Business email'} *<input required maxlength="254" type="email" name="email" autocomplete="email" placeholder="name@company.com" /></label>
+  <label>{t('Full name')} *<input required maxlength="200" name="name" autocomplete="name" placeholder={t('Your name')} /></label>
+  <label>{t('Company name')}<input maxlength="200" name="company" autocomplete="organization" placeholder={t('Company name')} /></label>
+  <label>{t('Business email')} *<input required maxlength="254" type="email" name="email" autocomplete="email" placeholder="name@company.com" /></label>
   <CountrySearchDropdown lang={lang} required={false} id={`${fieldId}-country`} />
   <PhoneField lang={lang} id={`${fieldId}-phone`} />
-  <label class="full-field">{zh?'项目需求':'Project details'}<textarea maxlength="10000" name="message" rows={modal?4:5} placeholder={zh?'请描述车型、配置、预计数量及目标市场…':'Tell us about your model, specifications, estimated quantity and target market…'}></textarea></label>
+  <label class="full-field">{t('Project details')}<textarea maxlength="10000" name="message" rows={modal?4:5} placeholder={t('Tell us about your model, specifications, estimated quantity and target market…')}></textarea></label>
   {turnstileSiteKey && <div class="full-field rfq-verification" data-rfq-verification></div>}
-  <button class:list={['btn', modal?'btn-accent':'btn-dark', 'full-field']} type="submit" disabled={Boolean(turnstileSiteKey)}>{zh?'提交询价':'Submit RFQ'} <span>↗</span></button>
+  <button class:list={['btn', modal?'btn-accent':'btn-dark', 'full-field']} type="submit" disabled={Boolean(turnstileSiteKey)}>{t('Submit RFQ')} <span>↗</span></button>
   <p class="full-field form-note" data-form-status role="status" aria-live="polite" tabindex="-1"></p>
-  <small class="full-field form-note">{zh?'提交即表示您同意我们就此询价与您联系，并记录提交页面及 IP 地址。':'By submitting, you agree to be contacted about your enquiry and to the recording of the submission page and IP address.'}</small>
-  <noscript>{zh?'请启用 JavaScript 后提交表单，或通过邮箱联系我们。':'Please enable JavaScript to submit this form, or contact us by email.'}</noscript>
+  <small class="full-field form-note">{t('By submitting, you agree to be contacted about your enquiry and to the recording of the submission page and IP address.')}</small>
+  <noscript>{t('Please enable JavaScript to submit this form, or contact us by email.')}</noscript>
 </form>
 <style>
   .rfq-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

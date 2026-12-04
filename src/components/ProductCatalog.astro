@@ -6,10 +6,11 @@ import RFQModal from './RFQModal.astro';
 import { getProductCatalog } from '../data/product-catalog.mjs';
 import { withAssignedProductCategories } from '../data/product-categories.mjs';
 import { getCategoryContent } from '../data/category-content.mjs';
+import { localizePath, translator } from '../data/i18n.mjs';
 import '../styles.css';
 import '../styles/product-catalog.css';
 const { lang = 'en', categoryHref } = Astro.props;
-const zh = lang === 'zh';
+const t = translator(lang);
 const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
 // 开发模式不持有路由 props 快照，确保短缓存到期后能读取后台新内容。
 let catalogData = (!import.meta.env.DEV && Astro.props.catalogData) || await getProductCatalog(endpoint, lang);
@@ -17,45 +18,45 @@ if (import.meta.env.DEV && Astro.props.includeAssignedCategories) catalogData = 
 const { products, categories } = catalogData;
 const selectedCategory = categories.find(category => category.href === categoryHref);
 const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;
-const defaults = { heroTitle: zh ? '探索出行产品' : 'Move toward what’s next.', description: zh ? '探索适合不同市场需求的两轮出行产品。' : 'Explore two-wheel mobility for the needs of your market.', introTitle: zh ? '为您的市场寻找合适的车型' : 'FIND THE RIGHT FIT FOR YOUR MARKET', introDescription: zh ? '浏览车型及主要参数，联系我们讨论产品配置。' : 'Explore our models and key specifications, then talk to us about your requirements.' };
+const defaults = { heroTitle: t('Move toward what’s next.'), description: t('Explore two-wheel mobility for the needs of your market.'), introTitle: t('FIND THE RIGHT FIT FOR YOUR MARKET'), introDescription: t('Explore our models and key specifications, then talk to us about your requirements.') };
 const bannerImage = selectedCategory?.bannerImage || 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=2000&q=85';
 ---
-<BaseLayout title={selectedCategory ? `${selectedCategory.name} | Hanchi Electric Mobility` : zh ? '产品目录 | 瀚驰科技集团' : 'Product Catalog | Hanchi Electric Mobility'}>
+<BaseLayout title={selectedCategory ? `${selectedCategory.name} | Hanchi Electric Mobility` : t('Product Catalog | Hanchi Electric Mobility')} description={selectedCategory?.description || defaults.description}>
   <link slot="head" rel="preload" as="image" href={bannerImage} fetchpriority="high" />
   <Header lang={lang} />
   <main>
     <section class="catalog-hero" data-catalog-hero style={selectedCategory?.bannerImage ? `--catalog-banner: url(${JSON.stringify(selectedCategory.bannerImage)})` : undefined}>
-      <div class="container catalog-hero-content"><span class="eyebrow">HANCHI / PRODUCT CENTER</span><h1 data-catalog-hero-title>{selectedCategory?.name || defaults.heroTitle}</h1><p data-catalog-description>{selectedCategory?.description || defaults.description}</p></div>
-      <div class="catalog-hero-label"><strong>{zh ? '产品中心' : 'PRODUCT CENTER'}</strong><span>{zh ? '探索更多出行可能' : 'Explore possibilities in mobility'}</span></div>
+      <div class="container catalog-hero-content"><span class="eyebrow">{t('HANCHI / PRODUCT CENTER')}</span><h1 data-catalog-hero-title>{selectedCategory?.name || defaults.heroTitle}</h1><p data-catalog-description>{selectedCategory?.description || defaults.description}</p></div>
+      <div class="catalog-hero-label"><strong>{t('PRODUCT CENTER')}</strong><span>{t('Explore possibilities in mobility')}</span></div>
     </section>
     <section class="catalog" data-catalog data-defaults={JSON.stringify(defaults)}>
-      <nav class="catalog-nav" aria-label={zh ? '产品分类' : 'Product categories'}>
+      <nav class="catalog-nav" aria-label={t('Product categories')}>
         {selectedCategory ? <>
-          <a href={zh ? '/zh/products/' : '/products/'}>{zh ? '全部产品' : 'All Products'}</a>
+          <a href={localizePath('/products/', lang)}>{t('All Products')}</a>
           {categories.map(category => <a href={category.href} class:list={{ 'is-active': category === selectedCategory }} aria-current={category === selectedCategory ? 'page' : undefined}>{category.name}</a>)}
         </> : <>
-          <button type="button" class="is-active" data-catalog-filter="all" aria-pressed="true">{zh ? '全部产品' : 'All Products'}</button>
+          <button type="button" class="is-active" data-catalog-filter="all" aria-pressed="true">{t('All Products')}</button>
           {categories.map(category => <button type="button" data-catalog-filter={category.key} data-category-content={JSON.stringify({ name: category.name, description: category.description, bannerImage: category.bannerImage, introTitle: category.introTitle, introDescription: category.introDescription })} aria-pressed="false">{category.name}</button>)}
         </>}
       </nav>
       <div class="container catalog-content">
-        <div class="catalog-heading"><span class="eyebrow">HANCHI COLLECTION</span><h2 data-catalog-heading>{selectedCategory?.name || (zh ? '全部产品' : 'All Products')}</h2><span class="catalog-rule"></span></div>
+        <div class="catalog-heading"><span class="eyebrow">{t('HANCHI COLLECTION')}</span><h2 data-catalog-heading>{selectedCategory?.name || t('All Products')}</h2><span class="catalog-rule"></span></div>
         <div class="catalog-intro"><span data-catalog-intro-title>{selectedCategory?.introTitle || defaults.introTitle}</span><p data-catalog-intro-description>{selectedCategory?.introDescription || defaults.introDescription}</p></div>
         <div class="catalog-grid">
           {visibleProducts.map(product => <article class="catalog-card" data-catalog-card data-categories={categories.filter(category => category.slugs.includes(product.slug)).map(category => category.key).join(' ')}>
             <div class="catalog-card-title"><h3>{product.name}</h3>{product.tagline && <p>{product.tagline}</p>}</div>
-            <a class="catalog-image" href={`/product/${encodeURIComponent(product.slug)}/`} aria-label={`${zh ? '查看' : 'View'} ${product.name}`}>
-              {product.gallery[0] ? <img src={product.gallery[0].src} alt={product.gallery[0].alt} loading="lazy" /> : <span>{zh ? '暂无产品图片' : 'Product image unavailable'}</span>}
+            <a class="catalog-image" href={`/product/${encodeURIComponent(product.slug)}/`} aria-label={`${t('View')} ${product.name}`}>
+              {product.gallery[0] ? <img src={product.gallery[0].src} alt={product.gallery[0].alt} loading="lazy" /> : <span>{t('Product image unavailable')}</span>}
             </a>
-            {(product.catalogParameters.length > 0 || product.highlights.length > 0) && <div class="catalog-specs"><h4>{zh ? '产品参数' : 'PRODUCT PARAMETERS'}</h4><ul>{product.catalogParameters.length > 0 ? product.catalogParameters.map(line => <li>{line}</li>) : product.highlights.map(row => <li><span>{row.label}</span> {row.value}</li>)}</ul></div>}
-            <a class="catalog-more" href={`/product/${encodeURIComponent(product.slug)}/`}>{zh ? '了解更多' : 'Learn More'} <span aria-hidden="true">↗</span></a>
+            {(product.catalogParameters.length > 0 || product.highlights.length > 0) && <div class="catalog-specs"><h4>{t('PRODUCT PARAMETERS')}</h4><ul>{product.catalogParameters.length > 0 ? product.catalogParameters.map(line => <li>{line}</li>) : product.highlights.map(row => <li><span>{row.label}</span> {row.value}</li>)}</ul></div>}
+            <a class="catalog-more" href={`/product/${encodeURIComponent(product.slug)}/`}>{t('Learn More')} <span aria-hidden="true">↗</span></a>
           </article>)}
         </div>
-        <p class="catalog-empty" data-catalog-empty hidden={visibleProducts.length > 0}>{zh ? '该分类暂无产品。' : 'No products in this category yet.'}</p>
-        <div class="catalog-pagination" data-catalog-pagination aria-label={zh ? '产品分页' : 'Product pages'}></div>
+        <p class="catalog-empty" data-catalog-empty hidden={visibleProducts.length > 0}>{t('No products in this category yet.')}</p>
+        <div class="catalog-pagination" data-catalog-pagination data-page-label={t('Product pages')} aria-label={t('Product pages')}></div>
       </div>
     </section>
-    <section class="cta-band"><div class="container cta-inner"><h2>{zh ? '正在寻找特定产品配置？' : 'Looking for a specific configuration?'}</h2><button class="btn btn-dark" data-rfq-open>{zh ? '提交需求 ↗' : 'Send Your Requirements ↗'}</button></div></section>
+    <section class="cta-band"><div class="container cta-inner"><h2>{t('Looking for a specific configuration?')}</h2><button class="btn btn-dark" data-rfq-open>{t('Send Your Requirements ↗')}</button></div></section>
   </main>
   <Footer lang={lang} /><RFQModal lang={lang} />
 </BaseLayout>
@@ -84,7 +85,7 @@ const bannerImage = selectedCategory?.bannerImage || 'https://images.unsplash.co
       for (let i = 1; i <= pages && pages > 1; i++) {
         const button = document.createElement('button');
         button.type = 'button'; button.textContent = String(i);
-        button.setAttribute('aria-label', `${document.documentElement.lang === 'zh-CN' ? '第' : 'Page '}${i}${document.documentElement.lang === 'zh-CN' ? '页' : ''}`);
+        button.setAttribute('aria-label', `${pagination.dataset.pageLabel || 'Page'} ${i}`);
         if (i === page) button.setAttribute('aria-current', 'page');
         button.addEventListener('click', () => { render(i); catalog.querySelector('[data-catalog-heading]')?.scrollIntoView(); });
         pagination.append(button);

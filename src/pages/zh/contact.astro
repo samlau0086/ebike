@@ -1,5 +1,4 @@
 ---
-import RFQForm from '../../components/RFQForm.astro';
-import BaseLayout from '../../layouts/BaseLayout.astro'; import Header from '../../components/Header.astro'; import Footer from '../../components/Footer.astro'; import RFQModal from '../../components/RFQModal.astro'; import '../../styles.css';
+import ContactPage from '../../components/pages/ContactPage.astro';
 ---
-<BaseLayout title="联系瀚驰 | 提交询价"><Header lang="zh"/><main class="lang-page"><section class="page-hero"><div class="container"><div class="breadcrumb">首页 / 联系我们</div><h1>告诉我们您的产品与采购需求。</h1><p>欢迎海外经销商、进口商及区域合作伙伴联系，索取产品目录、车型配置与报价方案。</p></div></section><section class="section"><div class="container contact-grid"><div><div class="eyebrow">联系方式</div><h2>期待与您合作。</h2><div class="contact-card"><h3>河南瀚驰科技集团</h3><a href="mailto:hcjt@hanchiguoji.com">hcjt@hanchiguoji.com</a><a href="tel:+8618737833333">+86 187 3783 3333</a><p>中国河南省郑州市郑东新区大华智能产业园</p></div></div><div class="contact-form"><div class="eyebrow">REQUEST FOR QUOTATION</div><h2 style="font-size:32px">提交询价</h2><RFQForm lang="zh" /></div></div></section></main><Footer lang="zh"/><RFQModal lang="zh"/></BaseLayout>
+<ContactPage lang="zh" />

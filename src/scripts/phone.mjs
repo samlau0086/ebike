@@ -51,7 +51,7 @@ export function initPhoneFields(root = document) {
     let selected = 'US', previousCountry = '', filtered = countries, active = -1;
     const validate = () => {
       try { formatPhone(number.value, selected); number.setCustomValidity(''); }
-      catch { number.setCustomValidity(form.dataset.lang === 'zh' ? '请输入有效电话号码，或检查所选区号。' : 'Enter a valid phone number or check the selected country code.'); }
+      catch { number.setCustomValidity(field.dataset.invalidMessage || 'Enter a valid phone number or check the selected country code.'); }
     };
     const close = () => {
       popup.hidden = true;

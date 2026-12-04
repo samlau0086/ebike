@@ -1,5 +1,6 @@
 import { formatPhone } from './phone.mjs';
 import { loadTurnstile } from './turnstile.mjs';
+import { normalizeLocale, translate } from '../data/i18n.mjs';
 
 /** 所有询价入口共用提交协议，IP 始终留给 WordPress 获取。 */
 export function createPayload(data, pageUrl) {
@@ -41,7 +42,8 @@ export function initRFQForms(root = document, submit = submitRFQ, loadVerificati
     form.dataset.rfqBound = 'true';
     const page = form.elements.namedItem('page_url');
     page.value = root.defaultView.location.href;
-    const zh = form.dataset.lang === 'zh';
+    const lang = normalizeLocale(form.dataset.lang);
+    const t = source => translate(lang, source);
     const button = form.querySelector('[type="submit"]');
     const status = form.querySelector('[data-form-status]');
     const siteKey = form.dataset.turnstileSitekey?.trim() || '';
@@ -51,16 +53,16 @@ export function initRFQForms(root = document, submit = submitRFQ, loadVerificati
       token = '';
       updateButton();
       status.setAttribute('data-error', '');
-      status.textContent = zh ? '人机验证暂不可用，请刷新页面后重试。' : 'Verification is unavailable. Please reload and try again.';
+      status.textContent = t('Verification is unavailable. Please reload and try again.');
     };
     if (siteKey) {
       updateButton();
-      status.textContent = zh ? '请完成人机验证后提交。' : 'Please complete verification before submitting.';
+      status.textContent = t('Please complete verification before submitting.');
       loadVerification(root).then(verification => {
         api = verification;
         const container = form.querySelector('[data-rfq-verification]');
         widgetId = api.render(container, {
-          sitekey: siteKey, action: 'rfq', theme: 'light', size: container.clientWidth >= 300 ? 'flexible' : 'compact', language: zh ? 'zh-cn' : 'en',
+          sitekey: siteKey, action: 'rfq', theme: 'light', size: container.clientWidth >= 300 ? 'flexible' : 'compact', language: { zh: 'zh-cn', hi: 'hi', pt: 'pt' }[lang] || 'en',
           'response-field': false,
           callback: value => {
             token = value;
@@ -73,7 +75,7 @@ export function initRFQForms(root = document, submit = submitRFQ, loadVerificati
           'expired-callback': () => {
             token = '';
             updateButton();
-            status.textContent = zh ? '人机验证已过期，请重新验证。' : 'Verification expired. Please verify again.';
+            status.textContent = t('Verification expired. Please verify again.');
           },
           'error-callback': verificationError,
           'timeout-callback': verificationError,
@@ -85,7 +87,7 @@ export function initRFQForms(root = document, submit = submitRFQ, loadVerificati
       if (form.dataset.submitting || !form.reportValidity()) return;
       if (siteKey && !token) {
         status.setAttribute('data-error', '');
-        status.textContent = zh ? '请先完成人机验证。' : 'Please complete verification first.';
+        status.textContent = t('Please complete verification first.');
         status.focus();
         return;
       }
@@ -93,22 +95,22 @@ export function initRFQForms(root = document, submit = submitRFQ, loadVerificati
       form.dataset.submitting = 'true';
       form.setAttribute('aria-busy', 'true');
       button.disabled = true;
-      button.textContent = zh ? '提交中…' : 'Sending…';
+      button.textContent = t('Sending…');
       status.removeAttribute('data-error');
       status.textContent = '';
       page.value = root.defaultView.location.href;
       try {
         await submit(form.action, createPayload(new FormData(form), page.value), undefined, token);
         form.reset();
-        status.textContent = zh ? '询价已提交，我们会尽快与您联系。' : 'Thank you! Your enquiry has been submitted. Our team will contact you soon.';
+        status.textContent = t('Thank you! Your enquiry has been submitted. Our team will contact you soon.');
       } catch (error) {
         status.setAttribute('data-error', '');
         const fieldMessage = error.fieldErrors?.find(item => item?.message)?.message;
         status.textContent = fieldMessage || (error.code === 'rate_limited'
-          ? (zh ? '提交过于频繁，请稍后再试。' : 'Too many requests. Please try again later.')
+          ? t('Too many requests. Please try again later.')
           : error.code === 'verification_failed'
-            ? (zh ? '人机验证失败，请重新验证后提交。' : 'Verification failed. Please verify again and submit.')
-            : (zh ? '提交失败，请检查填写内容后重试；也可通过邮箱联系我们。' : 'Submission failed. Check your details and try again, or contact us by email.'));
+            ? t('Verification failed. Please verify again and submit.')
+            : t('Submission failed. Check your details and try again, or contact us by email.'));
       } finally {
         page.value = root.defaultView.location.href;
         delete form.dataset.submitting;

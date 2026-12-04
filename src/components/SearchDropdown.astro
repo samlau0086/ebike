@@ -1,11 +1,12 @@
 ---
 const { id, lang = 'en' } = Astro.props;
-const zh = lang === 'zh';
+import { translator } from '../data/i18n.mjs';
+const t = translator(lang);
 ---
 <div class="search-dropdown" data-search-dropdown hidden>
   <p class="search-dropdown-status" data-search-status role="status" aria-live="polite"></p>
-  <div id={`${id}-options`} role="listbox" aria-label={zh ? '搜索建议' : 'Search suggestions'} data-search-options></div>
-  <a class="search-view-all" data-search-all hidden>{zh ? '查看全部结果' : 'View all results'} ↗</a>
+  <div id={`${id}-options`} role="listbox" aria-label={t('Search suggestions')} data-search-options></div>
+  <a class="search-view-all" data-search-all hidden>{t('View all results')} ↗</a>
 </div>
 <script>
   import { initSearchDropdowns } from '../scripts/search.mjs';

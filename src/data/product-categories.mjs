@@ -16,7 +16,8 @@ export function productCategoryPaths(categories, lang = 'en') {
   const paths = new Map();
   for (const category of categories) {
     // 外部链接以及已有页面保留原目标，仅生成站内分类路径。
-    const pattern = lang === 'zh' ? /^\/zh\/product-category\/(.+?)\/(?:[?#].*)?$/ : /^\/product-category\/(.+?)\/(?:[?#].*)?$/;
+    const prefix = ['zh', 'hi', 'pt'].includes(lang) ? `/${lang}` : '';
+    const pattern = new RegExp(`^${prefix}/product-category/(.+?)/(?:[?#].*)?$`);
     const match = pattern.exec(category.href);
     if (match && !paths.has(match[1])) paths.set(match[1], { params: { slug: match[1] }, props: { categoryHref: category.href } });
   }
@@ -28,7 +29,7 @@ export function withAssignedProductCategories(catalog, content = new Map(), lang
   const categories = new Map(catalog.categories.map(category => [category.href, category]));
   for (const product of catalog.products) {
     for (const category of product.categories || []) {
-      const href = lang === 'zh' ? `/zh${category.href}` : category.href;
+      const href = ['zh', 'hi', 'pt'].includes(lang) ? `/${lang}${category.href}` : category.href;
       if (!categories.has(href)) categories.set(href, {
         ...category, ...content.get(category.id), href, key: `assigned-${category.slug}`,
         slugs: catalog.products.filter(item => item.categories?.some(term => term.href === category.href)).map(item => item.slug),

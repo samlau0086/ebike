@@ -1,21 +1,22 @@
 ---
 const { lang = 'en', id = 'rfq-phone' } = Astro.props;
-const zh = lang === 'zh';
+import { translator } from '../data/i18n.mjs';
+const t = translator(lang);
 import DropdownChevron from './DropdownChevron.astro';
 ---
-<div class="phone-field" data-phone-field>
-  <label for={id}>{zh ? '电话' : 'Phone'}</label>
+<div class="phone-field" data-phone-field data-invalid-message={t('Enter a valid phone number or check the selected country code.')}>
+  <label for={id}>{t('Phone')}</label>
   <div class="phone-inputs">
     <input name="phone_country" type="hidden" value="US" />
-    <button type="button" class="phone-toggle" aria-expanded="false" aria-controls={`${id}-popup`} aria-label={zh ? '选择电话区号' : 'Select phone country code'}>
+    <button type="button" class="phone-toggle" aria-expanded="false" aria-controls={`${id}-popup`} aria-label={t('Select phone country code')}>
       <span data-phone-flag aria-hidden="true"></span><span data-phone-prefix>+1</span><DropdownChevron />
     </button>
-    <input id={id} name="phone" type="tel" maxlength="60" autocomplete="tel-national" placeholder={zh ? '电话号码' : 'Phone number'} />
+    <input id={id} name="phone" type="tel" maxlength="60" autocomplete="tel-national" placeholder={t('Phone number')} />
   </div>
   <div id={`${id}-popup`} class="phone-popup" data-phone-popup hidden>
-    <input type="search" role="combobox" aria-label={zh ? '搜索国家或区号' : 'Search country or code'} aria-expanded="false" aria-autocomplete="list" aria-controls={`${id}-options`} autocomplete="off" placeholder={zh ? '搜索国家或区号' : 'Search country or code'} />
-    <ul id={`${id}-options`} role="listbox" aria-label={zh ? '电话区号' : 'Phone country codes'}></ul>
-    <p data-phone-empty hidden>{zh ? '没有匹配的国家或区号' : 'No countries or codes found.'}</p>
+    <input type="search" role="combobox" aria-label={t('Search country or code')} aria-expanded="false" aria-autocomplete="list" aria-controls={`${id}-options`} autocomplete="off" placeholder={t('Search country or code')} />
+    <ul id={`${id}-options`} role="listbox" aria-label={t('Phone country codes')}></ul>
+    <p data-phone-empty hidden>{t('No countries or codes found.')}</p>
   </div>
 </div>
 <script>

@@ -1,4 +1,5 @@
 import { normalizeQuery, searchContent } from '../data/search.mjs';
+import { normalizeLocale, translate } from '../data/i18n.mjs';
 
 // 同语言请求合并，失败后移除缓存，下一次输入可重试。
 export function createSearchLoader(fetcher = globalThis.fetch) {
@@ -28,8 +29,8 @@ export function initSearchDropdown(form, { doc = document, win = window, load = 
   const all = form.querySelector('[data-search-all]');
   if (!input || !dropdown || !status || !options || !all || form.dataset.searchReady) return;
   form.dataset.searchReady = 'true';
-  const lang = form.dataset.searchLang === 'zh' ? 'zh' : 'en';
-  const zh = lang === 'zh';
+  const lang = normalizeLocale(form.dataset.searchLang);
+  const t = (source, values) => translate(lang, source, values);
   let timer, version = 0, active = -1, links = [], composing = false;
   function select(index) {
     active = index;
@@ -55,13 +56,13 @@ export function initSearchDropdown(form, { doc = document, win = window, load = 
     input.setAttribute('aria-expanded', 'true');
   }
   async function search(query, current) {
-    show(zh ? '正在搜索…' : 'Searching…');
+    show(t('Searching…'));
     input.setAttribute('aria-busy', 'true');
     try {
       const pages = await load(lang);
       if (current !== version) return;
       const results = searchContent(query, lang, pages);
-      show(results.length ? (zh ? `找到 ${results.length} 项结果` : `${results.length} results found`) : (zh ? '未找到相关结果，请尝试其他关键词。' : 'No results found. Try another keyword.'));
+      show(results.length ? t('{count} results found', { count: results.length }) : t('No results found. Try another keyword.'));
       for (const [i, result] of results.slice(0, 5).entries()) {
         const link = doc.createElement('a');
         link.className = 'search-suggestion'; link.href = result.url;
@@ -83,7 +84,7 @@ export function initSearchDropdown(form, { doc = document, win = window, load = 
       all.href = `${form.getAttribute('action')}?q=${encodeURIComponent(query)}`;
       all.hidden = !results.length;
     } catch {
-      if (current === version) show(zh ? '搜索暂不可用，请重新输入重试。' : 'Search is unavailable. Type again to retry.');
+      if (current === version) show(t('Search is unavailable. Type again to retry.'));
     } finally {
       if (current === version) input.setAttribute('aria-busy', 'false');
     }
@@ -134,19 +135,19 @@ export async function initSearchPage({ doc = document, win = window, load = load
   const list = root.querySelector('[data-search-results]');
   const query = normalizeQuery(new URLSearchParams(win.location.search).get('q'));
   if (!query) return;
-  const lang = root.dataset.lang === 'zh' ? 'zh' : 'en';
-  const zh = lang === 'zh';
+  const lang = normalizeLocale(root.dataset.lang);
+  const t = (source, values) => translate(lang, source, values);
   input.value = query;
-  doc.title = zh ? `${query} - 搜索 | 瀚驰` : `${query} - Search | Hanchi`;
-  summary.textContent = zh ? '正在搜索…' : 'Searching…';
+  doc.title = t('{query} - Search | Hanchi', { query });
+  summary.textContent = t('Searching…');
   list.setAttribute('aria-busy', 'true');
   try {
     const results = searchContent(query, lang, await load(lang));
-    summary.textContent = zh ? `为您找到相关结果，共 ${results.length} 项。` : `${results.length} results found.`;
+    summary.textContent = t('{count} results found.', { count: results.length });
     list.replaceChildren();
     if (!results.length) {
       const empty = doc.createElement('p'); empty.className = 'search-empty';
-      empty.textContent = zh ? '未找到相关结果，请尝试其他关键词。' : 'No results found. Try another keyword.';
+      empty.textContent = t('No results found. Try another keyword.');
       list.append(empty);
     }
     for (const result of results) {
@@ -162,9 +163,9 @@ export async function initSearchPage({ doc = document, win = window, load = load
       article.append(link); list.append(article);
     }
   } catch {
-    summary.textContent = zh ? '搜索暂不可用，请重试。' : 'Search is unavailable. Please retry.';
+    summary.textContent = t('Search is unavailable. Please retry.');
     const retry = doc.createElement('button'); retry.type = 'button'; retry.className = 'btn btn-dark';
-    retry.textContent = zh ? '重试' : 'Retry';
+    retry.textContent = t('Retry');
     retry.addEventListener('click', () => { list.replaceChildren(); initSearchPage({ doc, win, load }); });
     list.replaceChildren(retry);
   } finally { list.setAttribute('aria-busy', 'false'); }

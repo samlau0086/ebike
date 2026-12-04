@@ -1,9 +1,10 @@
 ---
-const { lang = 'en' } = Astro.props; const zh = lang === 'zh';
+import { localizePath, translator } from '../data/i18n.mjs';
+const { lang = 'en' } = Astro.props; const t = translator(lang); const href = path => localizePath(path, lang);
 ---
 <footer class="footer">
-  <div class="footer-main"><div><a class="brand brand-light" href={zh?'/zh/':'/'}><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a><p>{zh?'从研发制造到全球市场，以一体化产业链服务海外合作伙伴。':'From manufacturing to global markets, one integrated chain for overseas partners.'}</p></div>
-  <div><h4>{zh?'快速链接':'Explore'}</h4><a href={zh?'/zh/products/':'/products/'}>{zh?'产品':'Products'}</a><a href={zh?'/zh/oem-odm/':'/oem-odm/'}>OEM & ODM</a><a href={zh?'/zh/about/':'/about/'}>{zh?'关于我们':'About Hanchi'}</a><a href="/blog/">{zh?'新闻与洞察':'Blog & News'}</a></div>
-  <div><h4>{zh?'联系我们':'Contact'}</h4><a href="mailto:hcjt@hanchiguoji.com">hcjt@hanchiguoji.com</a><a href="tel:+8618737833333">+86 187 3783 3333</a><span>Dahua Intelligent Industrial Park, Zhengzhou, Henan, China</span></div></div>
-  <div class="footer-bottom"><span>© 2026 HENAN HANCHI TECHNOLOGY GROUP. All rights reserved.</span><span>{zh?'面向全球经销商、进口商与合作伙伴':'For global distributors, importers & partners'}</span></div>
+  <div class="footer-main"><div><a class="brand brand-light" href={href('/')}><span class="brand-mark">H</span><span class="brand-name">HANCHI<span>TECHNOLOGY GROUP</span></span></a><p>{t('From manufacturing to global markets, one integrated chain for overseas partners.')}</p></div>
+  <div><h4>{t('Explore links')}</h4><a href={href('/products/')}>{t('Products')}</a><a href={href('/oem-odm/')}>OEM & ODM</a><a href={href('/about/')}>{t('About Hanchi')}</a><a href="/blog/">{t('Blog & News')}</a></div>
+  <div><h4>{t('Contact')}</h4><a href="mailto:hcjt@hanchiguoji.com">hcjt@hanchiguoji.com</a><a href="tel:+8618737833333">+86 187 3783 3333</a><span>{t('Dahua Intelligent Industrial Park, Zhengzhou, Henan, China')}</span></div></div>
+  <div class="footer-bottom"><span>© 2026 HENAN HANCHI TECHNOLOGY GROUP. {t('All rights reserved.')}</span><span>{t('For global distributors, importers & partners')}</span></div>
 </footer>

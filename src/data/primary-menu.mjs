@@ -10,8 +10,11 @@ const query = `query PrimaryMenu($after: String) {
 }`;
 
 const translations = {
-  '/': '首页', '/products/': '产品', '/oem-odm/': '定制能力',
-  '/about/': '关于我们', '/contact/': '联系',
+  '/': ['首页', 'मुखपृष्ठ', 'Início'],
+  '/products/': ['产品', 'उत्पाद', 'Produtos'],
+  '/oem-odm/': ['定制能力', 'OEM और ODM', 'OEM e ODM'],
+  '/about/': ['关于我们', 'हमारे बारे में', 'Sobre nós'],
+  '/contact/': ['联系', 'संपर्क', 'Contacto'],
 };
 const zhRoutes = new Set(Object.keys(translations));
 
@@ -42,7 +45,8 @@ export function buildMenuTree(nodes, endpoint, lang = 'en') {
     if (!node.id || !node.label || !node.url || items.has(node.id)) throw new Error('Primary Menu 包含无效或重复的菜单项');
     const href = mapMenuUrl(node.url, endpoint, lang);
     const englishPath = mapMenuUrl(node.url, endpoint);
-    items.set(node.id, { ...node, href, imageUrl: productImageUrl(node, endpoint), label: lang === 'zh' ? translations[englishPath] || node.label : node.label, children: [] });
+    const index = { zh: 0, hi: 1, pt: 2 }[lang];
+    items.set(node.id, { ...node, href, imageUrl: productImageUrl(node, endpoint), label: index === undefined ? node.label : translations[englishPath]?.[index] || node.label, children: [] });
   }
   const roots = [];
   for (const item of items.values()) {

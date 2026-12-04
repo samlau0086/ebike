@@ -1,27 +1,29 @@
 ---
 const { lang = 'en', name = 'country', required = false, id = `${name}-search` } = Astro.props;
-const zh = lang === 'zh';
+import { translator } from '../data/i18n.mjs';
+const t = translator(lang);
 import { countries } from '../data/countries.mjs';
 import DropdownChevron from './DropdownChevron.astro';
-const searchLabel = zh ? '搜索国家或地区' : 'Search country / region';
+const searchLabel = t('Search country / region');
+const messages = { options: t('{count} options available.'), invalid: t('Please select a country or region from the list.') };
 ---
 <div class="country-field" data-country-search>
-  <label for={id}>{zh ? '国家/地区' : 'Country / Region'}{required ? ' *' : ''}</label>
+  <label for={id}>{t('Country / Region')}{required ? ' *' : ''}</label>
   <div class="country-combobox">
     <div class="country-input-wrap">
       <span class="country-selected-flag" aria-hidden="true" hidden></span>
       <input id={id} name={name} type="text" maxlength="200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls={`${id}-options`} autocomplete="off" placeholder={searchLabel} required={required} />
-      <button type="button" class="country-toggle" aria-label={zh ? '显示国家列表' : 'Show country options'} aria-controls={`${id}-options`} aria-expanded="false" tabindex="-1"><DropdownChevron /></button>
+      <button type="button" class="country-toggle" aria-label={t('Show country options')} aria-controls={`${id}-options`} aria-expanded="false" tabindex="-1"><DropdownChevron /></button>
     </div>
     <div class="country-popup" hidden>
-      <ul id={`${id}-options`} role="listbox" aria-label={zh ? '国家或地区选项' : 'Country or region options'}></ul>
-      <p class="country-empty" hidden>{zh ? '未找到匹配的国家或地区。' : 'No countries or regions found.'}</p>
+      <ul id={`${id}-options`} role="listbox" aria-label={t('Country or region options')}></ul>
+      <p class="country-empty" hidden>{t('No countries or regions found.')}</p>
     </div>
     <span class="country-announcement" role="status" aria-live="polite"></span>
   </div>
 </div>
 
-<script define:vars={{ countries }}>
+<script define:vars={{ countries, messages }}>
   document.querySelectorAll('[data-country-search]').forEach(field => {
     if (field.dataset.bound) return;
     field.dataset.bound = 'true';
@@ -75,7 +77,7 @@ const searchLabel = zh ? '搜索国家或地区' : 'Search country / region';
         return option;
       }));
       empty.hidden = filtered.length > 0;
-      announcement.textContent = filtered.length ? `${filtered.length} options available.` : empty.textContent;
+      announcement.textContent = filtered.length ? messages.options.replace('{count}', String(filtered.length)) : empty.textContent;
       popup.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       toggle.setAttribute('aria-expanded', 'true');
@@ -83,7 +85,7 @@ const searchLabel = zh ? '搜索国家或地区' : 'Search country / region';
     };
     const validate = () => {
       const match = countries.find(country => normalize(country.name) === normalize(input.value));
-      input.setCustomValidity(input.value && !match ? 'Please select a country or region from the list.' : '');
+      input.setCustomValidity(input.value && !match ? messages.invalid : '');
       selectedFlag.className = `country-selected-flag${match ? ` fi fi-${match.code.toLowerCase()}` : ''}`;
       selectedFlag.hidden = !match;
       input.classList.toggle('has-flag', Boolean(match));
