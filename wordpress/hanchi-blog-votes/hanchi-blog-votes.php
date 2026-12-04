@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Hanchi Blog Votes
  * Description: 为公开 Blog 评论提供匿名 up/down vote GraphQL 接口。
- * Version: 1.0.0
+ * Version: 1.1.0
  */
 
 defined('ABSPATH') || exit;
@@ -50,12 +50,36 @@ function hanchi_blog_public_comment($id) {
 }
 
 function hanchi_blog_vote_summary($comment_id, $token = '') {
+    $summaries = hanchi_blog_vote_summaries([$comment_id], $token);
+    return $summaries[0];
+}
+
+/** 批量汇总票数及访客状态，避免每条评论各执行两次 SQL。 */
+function hanchi_blog_vote_summaries($comment_ids, $token = '') {
     global $wpdb;
+    $ids = array_values(array_unique(array_filter(array_map('absint', $comment_ids))));
+    if (!$ids) return [];
     $table = hanchi_blog_vote_table();
-    $rows = $wpdb->get_row($wpdb->prepare("SELECT SUM(vote = 1) up, SUM(vote = -1) down FROM {$table} WHERE comment_id = %d", $comment_id), ARRAY_A);
+    $placeholders = implode(', ', array_fill(0, count($ids), '%d'));
+    $rows = $wpdb->get_results($wpdb->prepare("SELECT comment_id, SUM(vote = 1) up, SUM(vote = -1) down FROM {$table} WHERE comment_id IN ({$placeholders}) GROUP BY comment_id", ...$ids), ARRAY_A);
+    $summaries = [];
+    foreach ($ids as $id) $summaries[$id] = ['commentId' => $id, 'up' => 0, 'down' => 0, 'viewerVote' => ''];
+    foreach ($rows as $row) {
+        $id = (int) $row['comment_id'];
+        if (isset($summaries[$id])) {
+            $summaries[$id]['up'] = absint($row['up']);
+            $summaries[$id]['down'] = absint($row['down']);
+        }
+    }
     $hash = hanchi_blog_visitor_hash($token);
-    $mine = $hash ? (int) $wpdb->get_var($wpdb->prepare("SELECT vote FROM {$table} WHERE comment_id = %d AND visitor_hash = %s", $comment_id, $hash)) : 0;
-    return ['commentId' => (int) $comment_id, 'up' => absint($rows['up'] ?? 0), 'down' => absint($rows['down'] ?? 0), 'viewerVote' => $mine === 1 ? 'up' : ($mine === -1 ? 'down' : '')];
+    if ($hash) {
+        $mine = $wpdb->get_results($wpdb->prepare("SELECT comment_id, vote FROM {$table} WHERE comment_id IN ({$placeholders}) AND visitor_hash = %s", ...array_merge($ids, [$hash])), ARRAY_A);
+        foreach ($mine as $row) {
+            $id = (int) $row['comment_id'];
+            if (isset($summaries[$id])) $summaries[$id]['viewerVote'] = (int) $row['vote'] === 1 ? 'up' : ((int) $row['vote'] === -1 ? 'down' : '');
+        }
+    }
+    return array_values($summaries);
 }
 
 add_action('graphql_register_types', static function () {
@@ -68,7 +92,7 @@ add_action('graphql_register_types', static function () {
         'resolve' => static function ($post, $args) {
             $id = (int) ($post->databaseId ?? $post->ID ?? 0);
             $comments = get_comments(['post_id' => $id, 'status' => 'approve', 'fields' => 'ids', 'number' => 100]);
-            return array_map(static fn($comment_id) => hanchi_blog_vote_summary($comment_id, $args['visitorToken'] ?? ''), $comments);
+            return hanchi_blog_vote_summaries($comments, $args['visitorToken'] ?? '');
         },
     ]);
     register_graphql_mutation('hanchiVoteComment', [

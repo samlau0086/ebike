@@ -1,10 +1,12 @@
-const commentsQuery = `query BlogComments($id: ID!) { post(id: $id, idType: DATABASE_ID) { comments(first: 100) { nodes { databaseId content date parentDatabaseId author { node { name } } } } } }`;
+import { createBlogCommentsLoader } from './blog-comment-loader.mjs';
+
+const commentsQuery = `query BlogComments($id: ID!) { post(id: $id, idType: DATABASE_ID) { comments(first: 100, where: { status: "approve" }) { nodes { databaseId content date parentDatabaseId author { node { name } } } } } }`;
 const voteQuery = `query BlogVotes($id: ID!, $token: String!) { post(id: $id, idType: DATABASE_ID) { hanchiCommentVotes(visitorToken: $token) { commentId up down viewerVote } } }`;
 const createMutation = `mutation AddComment($input: CreateCommentInput!) { createComment(input: $input) { success } }`;
 const voteMutation = `mutation Vote($input: HanchiVoteCommentInput!) { hanchiVoteComment(input: $input) { up down viewerVote } }`;
 
 async function request(endpoint, query, variables) {
-  const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(15000) });
+  const response = await fetch(endpoint, { method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const result = await response.json();
   if (result.errors?.length) throw new Error(result.errors.map(error => error.message).join(' '));
@@ -25,7 +27,8 @@ function visitorToken() {
 
 export function initBlogComments() {
   const root = document.querySelector('[data-blog-comments]');
-  if (!root) return;
+  if (!root || root.dataset.initialized) return;
+  root.dataset.initialized = 'true';
   const { endpoint, postId } = root.dataset;
   const status = root.querySelector('[data-comments-status]');
   const list = root.querySelector('[data-comments-list]');
@@ -33,7 +36,9 @@ export function initBlogComments() {
   const formStatus = root.querySelector('[data-form-status]');
   const replyStatus = root.querySelector('[data-reply-status]');
   const token = visitorToken();
-  const votesAvailable = { value: true };
+  const voteButtons = new Map();
+  const pendingVotes = new Set();
+  let renderedComments = null;
   let replyTo = null;
   const buildTree = comments => {
     const byId = new Map(comments.map(comment => [Number(comment.databaseId), { ...comment, children: [] }]));
@@ -44,8 +49,19 @@ export function initBlogComments() {
     }
     return roots;
   };
-  const render = (comments, voteData = []) => {
-    const votes = new Map(voteData.map(vote => [Number(vote.commentId), vote]));
+  const syncVotes = () => {
+    for (const [id, buttons] of voteButtons) {
+      const vote = loader.state.votes?.get(id);
+      for (const [direction, button] of Object.entries(buttons)) {
+        button.hidden = loader.state.votesError || !token;
+        button.disabled = loader.state.votesLoading || !vote || pendingVotes.has(id);
+        button.textContent = `${direction === 'up' ? '↑' : '↓'} ${vote ? vote[direction] || 0 : '…'}`;
+        button.setAttribute('aria-pressed', String(vote?.viewerVote === direction));
+      }
+    }
+  };
+  const render = comments => {
+    voteButtons.clear();
     const nodeFor = comment => {
       const item = document.createElement('article'); item.className = 'blog-comment';
       const heading = document.createElement('strong'); heading.textContent = comment.author?.node?.name || 'Anonymous'; item.append(heading);
@@ -62,18 +78,26 @@ export function initBlogComments() {
         form?.querySelector('[name="content"]')?.focus();
       });
       actions.append(reply);
-      if (votesAvailable.value) {
-        const vote = votes.get(Number(comment.databaseId)) || { up: 0, down: 0, viewerVote: '' };
+      if (token) {
+        const id = Number(comment.databaseId);
+        const buttons = {};
+        voteButtons.set(id, buttons);
         for (const direction of ['up', 'down']) {
-          const button = document.createElement('button'); button.type = 'button'; button.className = `blog-comment-action blog-comment-${direction}`; button.textContent = `${direction === 'up' ? '↑' : '↓'} ${vote[direction] || 0}`;
+          const button = document.createElement('button'); button.type = 'button'; button.className = `blog-comment-action blog-comment-${direction}`;
+          buttons[direction] = button;
           button.title = direction === 'up' ? 'Up vote' : 'Down vote';
-          button.setAttribute('aria-label', `${direction}vote comment`); button.setAttribute('aria-pressed', String(vote.viewerVote === direction));
+          button.setAttribute('aria-label', `${direction}vote comment`);
           button.addEventListener('click', async () => {
-            button.disabled = true;
+            const vote = loader.state.votes?.get(id);
+            if (!vote || pendingVotes.has(id) || loader.state.votesLoading) return;
+            pendingVotes.add(id); syncVotes();
             try {
               const result = await request(endpoint, voteMutation, { input: { commentId: Number(comment.databaseId), direction: vote.viewerVote === direction ? 'clear' : direction, visitorToken: token } });
-              const updated = result.hanchiVoteComment; votes.set(Number(comment.databaseId), { commentId: comment.databaseId, ...updated }); render(comments, [...votes.values()]);
-            } catch { status.textContent = 'Voting is unavailable right now.'; button.disabled = false; }
+              const updated = result?.hanchiVoteComment;
+              if (!updated || !Number.isInteger(updated.up) || !Number.isInteger(updated.down)) throw new Error('投票响应无效');
+              loader.updateVote(id, updated);
+            } catch { status.textContent = 'Voting is unavailable right now.'; }
+            finally { pendingVotes.delete(id); syncVotes(); }
           });
           actions.append(button);
         }
@@ -84,29 +108,40 @@ export function initBlogComments() {
     };
     list.replaceChildren(...buildTree(comments).map(nodeFor));
   };
-  const load = async () => {
-    const data = await request(endpoint, commentsQuery, { id: String(postId) });
-    const comments = data?.post?.comments?.nodes;
-    if (!Array.isArray(comments)) throw new Error('Invalid comments response');
-    let votes = [];
-    if (token) {
-      try { votes = (await request(endpoint, voteQuery, { id: String(postId), token }))?.post?.hanchiCommentVotes || []; }
-      catch { votesAvailable.value = false; status.textContent = 'Comments are available; voting is not configured yet.'; }
-    } else votesAvailable.value = false;
-    render(comments, votes);
-    if (!status.textContent.includes('voting is not configured')) status.textContent = comments.length ? `${comments.length} comments` : 'No comments yet.';
-  };
-  load().catch(() => { status.textContent = 'Comments could not be loaded. The article is still available.'; });
+  const loader = createBlogCommentsLoader({
+    endpoint, postId,
+    fetchComments: async () => (await request(endpoint, commentsQuery, { id: String(postId) }))?.post?.comments?.nodes,
+    fetchVotes: token ? async () => (await request(endpoint, voteQuery, { id: String(postId), token }))?.post?.hanchiCommentVotes : null,
+    onChange(state) {
+      if (state.comments !== renderedComments && state.comments !== null) {
+        renderedComments = state.comments; render(state.comments);
+      }
+      syncVotes();
+      if (state.comments === null) {
+        status.textContent = state.commentsError ? 'Comments could not be loaded. The article is still available.' : 'Loading comments…';
+        return;
+      }
+      const count = state.comments.length ? `${state.comments.length} comments` : 'No comments yet.';
+      const refresh = state.commentsError ? ' Showing previously loaded comments; refresh failed.' : state.refreshing ? ' Updating comments…' : '';
+      const votes = state.votesError ? ' Voting is unavailable right now.' : '';
+      status.textContent = count + refresh + votes;
+    },
+  });
+  void loader.load();
   form?.addEventListener('submit', async event => {
     event.preventDefault();
-    const button = form.querySelector('button[type="submit"]'); button.disabled = true; formStatus.textContent = 'Submitting…';
+    const button = form.querySelector('button[type="submit"]');
+    if (button.disabled) return;
+    button.disabled = true; formStatus.textContent = 'Submitting…';
     const fields = new FormData(form);
     try {
       const input = { commentOn: Number(postId), author: fields.get('author').trim(), authorEmail: fields.get('authorEmail').trim(), content: fields.get('content').trim() };
       if (replyTo) input.parent = Number(replyTo.databaseId);
       const data = await request(endpoint, createMutation, { input });
       if (!data?.createComment?.success) throw new Error('Comment rejected');
-      form.reset(); replyTo = null; if (replyStatus) replyStatus.textContent = ''; formStatus.textContent = 'Comment submitted; it may appear after moderation.'; await load();
+      form.reset(); replyTo = null; if (replyStatus) replyStatus.textContent = ''; formStatus.textContent = 'Comment submitted; it may appear after moderation.';
+      // 刷新失败仅影响列表状态，不把已成功提交误报为失败。
+      void loader.load({ force: true });
     } catch { formStatus.textContent = 'Comment submission failed. Please try again.'; }
     finally { button.disabled = false; }
   });
