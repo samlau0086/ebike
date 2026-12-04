@@ -18,12 +18,12 @@ const popularSearches = zh ? ['电动自行车', '电动车', '摩托车', 'OEM'
   <div class="header-actions"><a class="lang-switch" href={zh ? '/' : '/zh/'}>{zh ? 'EN' : '中文'}</a><button class="search-toggle icon-button" data-search-toggle aria-label={zh ? '打开搜索' : 'Open search'} aria-expanded="false" aria-controls="site-search"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button><a class="btn btn-dark btn-small" href={zh ? '/zh/contact/' : '/contact/'}>{zh ? '获取报价' : 'Get a Quote'} <span>↗</span></a></div>
   {productsMenu && <div id="products-mega" class="products-mega" hidden>
     <div class="products-mega-inner">
-      <div class="products-mega-tabs" role="tablist" aria-label={productsMenu.label}>
-        {productsMenu.children.map((category, index) => <button class:list={['mega-tab', { active: index === 0 }]} id={`mega-tab-${index}`} data-mega-tab={String(index)} role="tab" aria-selected={index === 0} aria-controls={`mega-panel-${index}`}>{category.label}</button>)}
+      <div class="products-mega-tabs" role="group" aria-label={productsMenu.label}>
+        {productsMenu.children.map((category, index) => <a class:list={['mega-tab', { active: index === 0 }]} href={category.href} target={category.target === '_blank' ? '_blank' : undefined} rel={category.target === '_blank' ? 'noopener noreferrer' : undefined} id={`mega-tab-${index}`} data-mega-tab={String(index)} aria-expanded={index === 0} aria-controls={`mega-panel-${index}`}>{category.label}</a>)}
         <a class="mega-all-link" href={productsMenu.href}>{zh ? '全部产品' : 'All Products'} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="products-mega-content">
-        {productsMenu.children.map((category, index) => <div class:list={['mega-panel', { active: index === 0 }]} id={`mega-panel-${index}`} data-mega-panel={String(index)} role="tabpanel" aria-labelledby={`mega-tab-${index}`} hidden={index !== 0}>
+        {productsMenu.children.map((category, index) => <div class:list={['mega-panel', { active: index === 0 }]} id={`mega-panel-${index}`} data-mega-panel={String(index)} role="region" aria-labelledby={`mega-tab-${index}`} hidden={index !== 0}>
           <div class="mega-group">
             <div class="mega-subtabs" role="tablist" aria-label={category.label} aria-orientation="vertical">
               {category.children.map((subtab, subIndex) => <button class:list={['mega-subtab', { active: subIndex === 0 }]} id={`mega-subtab-${index}-${subIndex}`} data-mega-subtab={`${index}-${subIndex}`} data-mega-category={String(index)} role="tab" aria-selected={subIndex === 0} aria-controls={`mega-subpanel-${index}-${subIndex}`}>{subtab.label}</button>)}

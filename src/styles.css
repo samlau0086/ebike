@@ -19,7 +19,7 @@
 .products-mega[hidden]{display:none}
 .products-mega-inner{max-width:var(--max);margin:auto}
 .products-mega-tabs{min-height:64px;display:flex;align-items:stretch;gap:36px;border-bottom:1px solid var(--line)}
-.mega-tab{position:relative;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0 4px}
+.mega-tab{position:relative;display:inline-flex;align-items:center;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;padding:0 4px}
 .mega-tab:hover,.mega-tab.active{color:#268044}
 .mega-tab.active:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:#268044}
 .mega-all-link{margin-left:auto;align-self:center;font-size:16px;font-weight:600;color:#268044}

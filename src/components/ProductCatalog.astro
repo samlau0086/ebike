@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import RFQModal from './RFQModal.astro';
+import { fetchProducts } from '../data/products.mjs';
+import { getPrimaryMenu } from '../data/primary-menu.mjs';
+import { buildProductCategories } from '../data/product-categories.mjs';
+import '../styles.css';
+import '../styles/product-catalog.css';
+const { lang = 'en', categoryHref } = Astro.props;
+const zh = lang === 'zh';
+const endpoint = import.meta.env.WORDPRESS_GRAPHQL_URL || 'https://ebike.local/graphql';
+const [products, menu] = await Promise.all([fetchProducts(endpoint), getPrimaryMenu(endpoint, lang)]);
+const categories = buildProductCategories(menu, endpoint, products);
+const selectedCategory = categories.find(category => category.href === categoryHref);
+const visibleProducts = selectedCategory ? products.filter(product => selectedCategory.slugs.includes(product.slug)) : products;
+---
+<BaseLayout title={selectedCategory ? `${selectedCategory.name} | Hanchi Electric Mobility` : zh ? '产品目录 | 瀚驰科技集团' : 'Product Catalog | Hanchi Electric Mobility'}>
+  <Header lang={lang} />
+  <main>
+    <section class="catalog-hero">
+      <div class="container catalog-hero-content"><span class="eyebrow">HANCHI / PRODUCT CENTER</span><h1>{selectedCategory?.name || (zh ? '探索出行产品' : 'Move toward what’s next.')}</h1><p>{zh ? '探索适合不同市场需求的两轮出行产品。' : 'Explore two-wheel mobility for the needs of your market.'}</p></div>
+      <div class="catalog-hero-label"><strong>{zh ? '产品中心' : 'PRODUCT CENTER'}</strong><span>{zh ? '探索更多出行可能' : 'Explore possibilities in mobility'}</span></div>
+    </section>
+    <section class="catalog" data-catalog>
+      <nav class="catalog-nav" aria-label={zh ? '产品分类' : 'Product categories'}>
+        {selectedCategory ? <>
+          <a href={zh ? '/zh/products/' : '/products/'}>{zh ? '全部产品' : 'All Products'}</a>
+          {categories.map(category => <a href={category.href} class:list={{ 'is-active': category === selectedCategory }} aria-current={category === selectedCategory ? 'page' : undefined}>{category.name}</a>)}
+        </> : <>
+          <button type="button" class="is-active" data-catalog-filter="all" aria-pressed="true">{zh ? '全部产品' : 'All Products'}</button>
+          {categories.map(category => <button type="button" data-catalog-filter={category.key} aria-pressed="false">{category.name}</button>)}
+        </>}
+      </nav>
+      <div class="container catalog-content">
+        <div class="catalog-heading"><span class="eyebrow">HANCHI COLLECTION</span><h2 data-catalog-heading>{selectedCategory?.name || (zh ? '全部产品' : 'All Products')}</h2><span class="catalog-rule"></span></div>
+        <div class="catalog-intro"><span>{zh ? '为您的市场寻找合适的车型' : 'FIND THE RIGHT FIT FOR YOUR MARKET'}</span><p>{zh ? '浏览车型及主要参数，联系我们讨论产品配置。' : 'Explore our models and key specifications, then talk to us about your requirements.'}</p></div>
+        <div class="catalog-grid">
+          {visibleProducts.map(product => <article class="catalog-card" data-catalog-card data-categories={categories.filter(category => category.slugs.includes(product.slug)).map(category => category.key).join(' ')}>
+            <div class="catalog-card-title"><h3>{product.name}</h3>{product.tagline && <p>{product.tagline}</p>}</div>
+            <a class="catalog-image" href={`/product/${encodeURIComponent(product.slug)}/`} aria-label={`${zh ? '查看' : 'View'} ${product.name}`}>
+              {product.gallery[0] ? <img src={product.gallery[0].src} alt={product.gallery[0].alt} loading="lazy" /> : <span>{zh ? '暂无产品图片' : 'Product image unavailable'}</span>}
+            </a>
+            {product.highlights.length > 0 && <div class="catalog-specs"><h4>{zh ? '产品参数' : 'PRODUCT PARAMETERS'}</h4><ul>{product.highlights.map(row => <li><span>{row.label}</span> {row.value}</li>)}</ul></div>}
+            <a class="catalog-more" href={`/product/${encodeURIComponent(product.slug)}/`}>{zh ? '了解更多' : 'Learn More'} <span aria-hidden="true">↗</span></a>
+          </article>)}
+        </div>
+        <p class="catalog-empty" data-catalog-empty hidden={visibleProducts.length > 0}>{zh ? '该分类暂无产品。' : 'No products in this category yet.'}</p>
+        <div class="catalog-pagination" data-catalog-pagination aria-label={zh ? '产品分页' : 'Product pages'}></div>
+      </div>
+    </section>
+    <section class="cta-band"><div class="container cta-inner"><h2>{zh ? '正在寻找特定产品配置？' : 'Looking for a specific configuration?'}</h2><button class="btn btn-dark" data-rfq-open>{zh ? '提交需求 ↗' : 'Send Your Requirements ↗'}</button></div></section>
+  </main>
+  <Footer lang={lang} /><RFQModal lang={lang} />
+</BaseLayout>
+<script>
+  const catalog = document.querySelector<HTMLElement>('[data-catalog]');
+  if (catalog) {
+    const filters = Array.from(catalog.querySelectorAll<HTMLButtonElement>('[data-catalog-filter]'));
+    const cards = Array.from(catalog.querySelectorAll<HTMLElement>('[data-catalog-card]'));
+    const heading = catalog.querySelector<HTMLElement>('[data-catalog-heading]');
+    const empty = catalog.querySelector<HTMLElement>('[data-catalog-empty]');
+    const pagination = catalog.querySelector<HTMLElement>('[data-catalog-pagination]');
+    let filter = 'all';
+    function render(page: number) {
+      const matches = cards.filter(card => filter === 'all' || (card.dataset.categories || '').split(' ').includes(filter));
+      cards.forEach(card => { card.hidden = !matches.slice((page - 1) * 6, page * 6).includes(card); });
+      if (empty) empty.hidden = matches.length > 0;
+      if (!pagination) return;
+      pagination.replaceChildren();
+      const pages = Math.ceil(matches.length / 6);
+      for (let i = 1; i <= pages && pages > 1; i++) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.textContent = String(i);
+        button.setAttribute('aria-label', `${document.documentElement.lang === 'zh-CN' ? '第' : 'Page '}${i}${document.documentElement.lang === 'zh-CN' ? '页' : ''}`);
+        if (i === page) button.setAttribute('aria-current', 'page');
+        button.addEventListener('click', () => { render(i); catalog.querySelector('[data-catalog-heading]')?.scrollIntoView(); });
+        pagination.append(button);
+      }
+    }
+    filters.forEach(button => button.addEventListener('click', () => {
+      filter = button.dataset.catalogFilter || 'all';
+      filters.forEach(item => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
+      if (heading) heading.textContent = button.textContent;
+      render(1);
+    }));
+    render(1);
+  }
+</script>

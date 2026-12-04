@@ -29,7 +29,7 @@ export function initProductsMenu(root = document) {
     tabs.forEach(item => {
       const active = item === tab;
       item.classList.toggle('active', active);
-      item.setAttribute('aria-selected', String(active));
+      item.setAttribute('aria-expanded', String(active));
     });
     panels.forEach(panel => {
       const active = panel.dataset.megaPanel === tab.dataset.megaTab;

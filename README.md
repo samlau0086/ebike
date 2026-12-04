@@ -18,15 +18,19 @@
 - `wordpress/headless-gravity-forms/`：独立 Gravity Forms 公开提交桥接插件及安装说明。
 - `public/`：静态资源。
 
-导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为分类下的 Sub Tab，四级菜单作为对应 Sub Tab 下的产品卡片。Sub Tab 用于切换而不跳转，其链接可在 WordPress 中设为 `#`；产品沿用菜单名称与链接。每个分类默认显示第一个 Sub Tab，切换分类时保留各自的选择；空分类或空 Sub Tab 不显示产品卡片。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。Products 概览页仍提供原有分类 Tab 和产品卡片。
+导航按 WordPress `PRIMARY` 菜单的位置、顺序和层级生成。链接指向 `/products/` 的一级菜单含子项时使用 Products Mega Menu：二级菜单作为分类 Tab，三级菜单作为分类下的 Sub Tab，四级菜单作为对应 Sub Tab 下的产品卡片。Sub Tab 用于切换而不跳转，其链接可在 WordPress 中设为 `#`；产品沿用菜单名称与链接。每个分类默认显示第一个 Sub Tab，切换分类时保留各自的选择；空分类或空 Sub Tab 不显示产品卡片。无子项时一级菜单直接作为链接，其他导航的子项使用普通可展开子菜单。
 
-Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab，触屏支持点击；键盘可用 Enter/Space 操作入口与标签、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片显示菜单项名称、链接及关联 WooCommerce 产品的图片；没有可用图片时只显示文字，不读取产品描述。四级以下菜单不会在 Mega Menu 内显示。
+Mega Menu 桌面端支持鼠标悬停展开与切换分类和 Sub Tab；顶部分类 Tab 为真实链接，点击或按 Enter 直接进入后台菜单配置的产品分类页面，支持 Ctrl/Command 点击和新标签页打开。触屏点击分类同样直接跳转，Sub Tab 仍只切换内容。键盘可用 Enter/Space 操作菜单入口与 Sub Tab、方向键 ↓ 进入分类、Tab 移动焦点、Escape 关闭。卡片显示菜单项名称、链接及关联 WooCommerce 产品的图片；没有可用图片时只显示文字，不读取产品描述。四级以下菜单不会在 Mega Menu 内显示。
+
+Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构建时生成对应分类页（支持层级路径），复用产品目录布局。分类产品沿用目录现有的菜单归类规则：只展示该分类下 Sub Tab 中配置的产品，不自动读取 WooCommerce 分类归属；未配置产品时显示空分类提示。分类标题、产品和空态在构建时生成，关闭 JavaScript 也能查看；每页六项的分页需要 JavaScript。分类页导航提供全部产品和其他分类的直接链接。外链及其他现存页面仍使用原菜单目标；中文菜单指向同一英文分类页，暂无独立中文分类路由。
+
+产品目录 `/products/` 和 `/zh/products/` 在构建时读取 WooCommerce 产品及现有产品详情 ACF：卡片使用产品名称、主图、`tagline` 和规格行中勾选的前四项重点参数，链接到英文产品详情。分类筛选复用 PRIMARY 菜单中 Products 下的二级分类，以及其三级 Sub Tab 下的四级产品链接；未加入菜单的产品仍显示在“全部产品”。每页最多显示六项，筛选和分页需要 JavaScript；关闭 JavaScript 时展示全部产品。中文目录的产品内容和分类名称沿用后台数据，不自动翻译。目录横幅使用现有临时远程图片，上线前须替换为获批准素材。本次目录无需新增 ACF 字段；现有字段说明和导入文件见下方产品详情章节。
 
 ## WordPress 菜单配置
 
 在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
 
-后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 产品详情，但尚未实现 `/product-category/` 分类路由，分类菜单需改用现存页面以避免 404。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
+后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文页面对首页、产品概览、定制、关于和联系映射到现有 `/zh/` 页面并使用对应中文标题，其余项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 产品详情及上述菜单驱动的 `/product-category/` 分类路由。产品详情尚无中文路由。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 
 本地 Local 自签名证书需要由操作系统信任。当前 Node.js 22.23.4 环境可在 PowerShell 使用系统证书运行，例如：
 
@@ -45,6 +49,7 @@ npm run build
 - `/products/electric-two-wheelers/`
 - `/products/motorcycles/`
 - `/product/{slug}/` — WordPress 已公开产品的英文详情页
+- `/product-category/{slug}/` — Products 二级菜单配置的英文产品分类页
 - `/oem-odm/` — 定制与合作能力
 - `/about/` — 公司与集团架构
 - `/contact/` — 询价表单

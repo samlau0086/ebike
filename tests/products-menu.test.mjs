@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { initProductsMenu } from '../src/scripts/products-menu.mjs';
 
 // 只模拟菜单使用到的 DOM 接口，测试真实初始化函数注册的事件行为。
@@ -79,7 +80,7 @@ test('悬停分类无需点击即可切换，并同步选中状态', () => {
   const { tabs, panels } = fixture();
   tabs[1].emit('pointerenter', { pointerType: 'mouse' });
   assert.deepEqual(panels.map(panel => panel.hidden), [true, false, true]);
-  assert.deepEqual(tabs.map(tab => tab.getAttribute('aria-selected')), ['false', 'true', 'false']);
+  assert.deepEqual(tabs.map(tab => tab.getAttribute('aria-expanded')), ['false', 'true', 'false']);
   assert.equal(tabs[1].classList.contains('active'), true);
 });
 
@@ -150,4 +151,19 @@ test('焦点在入口与面板间移动保持展开，移出或点击外部关�
   assert.equal(menu.hidden, false);
   root.emit('click', { target: outside });
   assert.equal(menu.hidden, true);
+});
+
+test('分类使用真实链接，点击与修饰键点击不阻止浏览器跳转', () => {
+  const header = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
+  assert.match(header, /<a[^\n]+href=\{category.href\}[^\n]+data-mega-tab=/);
+  assert.match(header, /target=\{category.target === '_blank'/);
+  for (const hover of [true, false]) {
+    const { tabs, panels } = fixture(hover);
+    for (const modifiers of [{}, { ctrlKey: true }, { metaKey: true }]) {
+      let prevented = false;
+      tabs[1].emit('click', { ...modifiers, preventDefault() { prevented = true; } });
+      assert.equal(prevented, false);
+      assert.equal(panels[1].hidden, false);
+    }
+  }
 });
