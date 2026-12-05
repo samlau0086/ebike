@@ -1,0 +1,36 @@
+---
+import { Image } from 'astro:assets';
+import workshop from '../assets/factory/workshop-panorama.webp';
+import warehouse from '../assets/factory/finished-vehicle-warehouse.webp';
+import staging from '../assets/factory/vehicle-staging.webp';
+import line from '../assets/factory/assembly-line.webp';
+import rows from '../assets/factory/vehicle-rows.webp';
+import frames from '../assets/factory/frame-production.webp';
+import assembly from '../assets/factory/vehicle-assembly.webp';
+import workstation from '../assets/factory/assembly-workstation.webp';
+
+const photos = { workshop, warehouse, staging, line, rows, frames, assembly, workstation };
+interface Props {
+  photo: keyof typeof photos;
+  alt: string;
+  class?: string;
+  hero?: boolean;
+}
+const { photo, alt, class: className, hero = false } = Astro.props;
+const source = photos[photo];
+// 使用本地素材构建响应式图片，竖图保持原始比例，避免裁掉工位主体。
+const width = hero ? 1920 : 1200;
+---
+<Image
+  src={source}
+  alt={alt}
+  class={className}
+  width={width}
+  widths={hero ? [640, 960, 1440, 1920] : [480, 800, 1200]}
+  sizes={hero ? '100vw' : '(max-width: 680px) 90vw, (max-width: 900px) 44vw, 600px'}
+  format="webp"
+  quality={80}
+  loading={hero ? 'eager' : 'lazy'}
+  fetchpriority={hero ? 'high' : 'auto'}
+  decoding="async"
+/>
