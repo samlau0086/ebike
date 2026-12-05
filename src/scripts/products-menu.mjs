@@ -8,7 +8,8 @@ export function initProductsMenu(root = document) {
   const panels = [...menu.querySelectorAll('[data-mega-panel]')];
   const subtabs = [...menu.querySelectorAll('[data-mega-subtab]')];
   const subpanels = [...menu.querySelectorAll('[data-mega-subpanel]')];
-  const hoverEnabled = () => root.defaultView.matchMedia('(min-width: 681px) and (any-hover: hover)').matches;
+  // 实际输入类型由事件判断，避免浏览器错误报告 hover 能力时禁用鼠标交互。
+  const hoverEnabled = () => root.defaultView.matchMedia('(min-width: 681px)').matches;
   let closeTimer;
 
   function cancelClose() {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { initProductsMenu } from '../src/scripts/products-menu.mjs';
 
 // 只模拟菜单使用到的 DOM 接口，测试真实初始化函数注册的事件行为。
-function fixture(hover = true) {
+function fixture(hover = true, desktop = true) {
   const root = { activeElement: null };
   function element(dataset = {}) {
     const listeners = new Map();
@@ -43,7 +43,9 @@ function fixture(hover = true) {
   menu.children = [...tabs, ...panels, ...subtabs, ...subpanels];
   menu.querySelectorAll = selector => ({ '[data-mega-tab]': tabs, '[data-mega-panel]': panels, '[data-mega-subtab]': subtabs, '[data-mega-subpanel]': subpanels })[selector] ?? [];
   root.querySelector = selector => selector === '[data-products-toggle]' ? trigger : menu;
-  root.defaultView = { matchMedia: () => ({ matches: hover }) };
+  root.defaultView = {
+    matchMedia: query => ({ matches: (!query.includes('min-width') || desktop) && (!query.includes('hover') || hover) }),
+  };
   initProductsMenu(root);
   return { root, trigger, menu, tabs, panels, subtabs, subpanels, outside: element() };
 }
@@ -82,6 +84,47 @@ test('悬停分类无需点击即可切换，并同步选中状态', () => {
   assert.deepEqual(panels.map(panel => panel.hidden), [true, false, true]);
   assert.deepEqual(tabs.map(tab => tab.getAttribute('aria-expanded')), ['false', 'true', 'false']);
   assert.equal(tabs[1].classList.contains('active'), true);
+});
+
+test('浏览器报告不支持 hover 时，桌面实际鼠标仍可展开、切换和延迟收起', async () => {
+  const { trigger, menu, tabs, panels, subtabs, subpanels } = fixture(false);
+  const mouse = { pointerType: 'mouse' };
+  trigger.emit('pointerenter', mouse);
+  assert.equal(menu.hidden, false);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  trigger.emit('click', { ...mouse, detail: 1 });
+  assert.equal(menu.hidden, false);
+  tabs[1].emit('pointerenter', mouse);
+  assert.deepEqual(panels.map(panel => panel.hidden), [true, false, true]);
+  tabs[0].emit('pointerenter', mouse);
+  subtabs[1].emit('pointerenter', mouse);
+  assert.equal(subpanels[1].hidden, false);
+  assert.equal(subtabs[1].getAttribute('aria-selected'), 'true');
+  trigger.emit('pointerleave', mouse);
+  menu.emit('pointerenter', mouse);
+  await new Promise(resolve => setTimeout(resolve, 220));
+  assert.equal(menu.hidden, false);
+  menu.emit('pointerleave', mouse);
+  await new Promise(resolve => setTimeout(resolve, 220));
+  assert.equal(menu.hidden, true);
+});
+
+test('窄屏即使使用鼠标也保留点击展开和切换，不启用 hover', () => {
+  const { trigger, menu, tabs, panels, subtabs, subpanels } = fixture(true, false);
+  const mouse = { pointerType: 'mouse' };
+  trigger.emit('pointerenter', mouse);
+  assert.equal(menu.hidden, true);
+  trigger.emit('click', { ...mouse, detail: 1 });
+  assert.equal(menu.hidden, false);
+  tabs[0].emit('click');
+  tabs[1].emit('pointerenter', mouse);
+  assert.equal(panels[0].hidden, false);
+  subtabs[1].emit('pointerenter', mouse);
+  assert.equal(subpanels[1].hidden, true);
+  subtabs[1].emit('click');
+  assert.equal(subpanels[1].hidden, false);
+  trigger.emit('click', { ...mouse, detail: 1 });
+  assert.equal(menu.hidden, true);
 });
 
 test('鼠标从入口移动至面板不闪退，离开面板延迟收起', async () => {
