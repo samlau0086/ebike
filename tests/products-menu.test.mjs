@@ -25,6 +25,7 @@ function fixture(hover = true, desktop = true) {
       emit(name, data = {}) {
         const event = { target: node, preventDefault() {}, ...data };
         for (const callback of listeners.get(name) ?? []) callback(event);
+        return event;
       },
       contains: target => target === node || node.children.some(child => child.contains(target)),
       focus() { root.activeElement = node; node.emit('focus'); },
@@ -33,6 +34,18 @@ function fixture(hover = true, desktop = true) {
   }
   Object.assign(root, element());
   const trigger = element();
+  const link = element();
+  const entry = element();
+  entry.children = [link, trigger];
+  // 模拟入口内元素的悬停、焦点离开以及键盘冒泡。
+  for (const node of [trigger, link]) {
+    const emit = node.emit;
+    node.emit = (name, data = {}) => {
+      const event = emit(name, data);
+      if (['pointerenter', 'pointerleave', 'focusout', 'keydown'].includes(name)) entry.emit(name, event);
+      return event;
+    };
+  }
   const menu = element();
   const tabs = ['bikes', 'scooters', 'motorcycles'].map(megaTab => element({ megaTab }));
   const panels = tabs.map(tab => element({ megaPanel: tab.dataset.megaTab }));
@@ -42,13 +55,43 @@ function fixture(hover = true, desktop = true) {
   menu.hidden = true;
   menu.children = [...tabs, ...panels, ...subtabs, ...subpanels];
   menu.querySelectorAll = selector => ({ '[data-mega-tab]': tabs, '[data-mega-panel]': panels, '[data-mega-subtab]': subtabs, '[data-mega-subpanel]': subpanels })[selector] ?? [];
-  root.querySelector = selector => selector === '[data-products-toggle]' ? trigger : menu;
+  root.querySelector = selector => ({ '[data-products-toggle]': trigger, '[data-products-entry]': entry, '#products-mega': menu })[selector] ?? null;
   root.defaultView = {
     matchMedia: query => ({ matches: (!query.includes('min-width') || desktop) && (!query.includes('hover') || hover) }),
   };
   initProductsMenu(root);
-  return { root, trigger, menu, tabs, panels, subtabs, subpanels, outside: element() };
+  return { root, trigger, link, entry, menu, tabs, panels, subtabs, subpanels, outside: element() };
 }
+
+test('Products 一级文字保留真实链接及新标签页属性，点击不阻止跳转', () => {
+  const header = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
+  assert.match(header, /data-products-entry><a href=\{item.href\} target=\{item.target === '_blank'[^>]+>\{item.label\}<\/a><button/);
+  assert.match(header, /data-products-toggle aria-label=/);
+  for (const desktop of [true, false]) {
+    const { root, link, menu } = fixture(true, desktop);
+    for (const modifiers of [{}, { ctrlKey: true }, { metaKey: true }, { pointerType: 'touch' }]) {
+      let prevented = false;
+      link.emit('click', { ...modifiers, preventDefault() { prevented = true; } });
+      root.emit('click', { target: link });
+      assert.equal(prevented, false);
+      assert.equal(menu.hidden, true);
+    }
+  }
+});
+
+test('Products 文字悬停展开，焦点在文字和箭头间移动不关闭，方向键进入分类', () => {
+  const { link, trigger, menu, tabs, root } = fixture();
+  link.emit('pointerenter', { pointerType: 'mouse' });
+  assert.equal(menu.hidden, false);
+  link.emit('focusout', { relatedTarget: trigger });
+  assert.equal(menu.hidden, false);
+  let prevented = false;
+  link.emit('keydown', { key: 'Enter', preventDefault() { prevented = true; } });
+  assert.equal(prevented, false);
+  link.emit('keydown', { key: 'ArrowDown', preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(root.activeElement, tabs[0]);
+});
 
 test('Sub Tab 切换对应产品且不影响其他分类', () => {
   const { subtabs, subpanels } = fixture();

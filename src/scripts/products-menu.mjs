@@ -3,6 +3,7 @@ export function initProductsMenu(root = document) {
   const trigger = root.querySelector('[data-products-toggle]');
   const menu = root.querySelector('#products-mega');
   if (!trigger || !menu) return;
+  const entry = root.querySelector('[data-products-entry]') ?? trigger;
 
   const tabs = [...menu.querySelectorAll('[data-mega-tab]')];
   const panels = [...menu.querySelectorAll('[data-mega-panel]')];
@@ -23,7 +24,7 @@ export function initProductsMenu(root = document) {
   }
 
   function contains(target) {
-    return target && (trigger.contains(target) || menu.contains(target));
+    return target && (entry.contains(target) || menu.contains(target));
   }
 
   function activateTab(tab) {
@@ -50,7 +51,7 @@ export function initProductsMenu(root = document) {
     });
   }
 
-  [trigger, menu].forEach(element => {
+  [entry, menu].forEach(element => {
     element.addEventListener('pointerenter', event => {
       if (event.pointerType === 'mouse' && hoverEnabled()) setOpen(true);
     });
@@ -72,6 +73,13 @@ export function initProductsMenu(root = document) {
   });
   trigger.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    setOpen(true);
+    tabs[0]?.focus();
+  });
+  // 文字链接保留 Enter 跳转，通过方向键进入下拉内容。
+  if (entry !== trigger) entry.addEventListener('keydown', event => {
+    if (event.target === trigger || event.key !== 'ArrowDown') return;
     event.preventDefault();
     setOpen(true);
     tabs[0]?.focus();
