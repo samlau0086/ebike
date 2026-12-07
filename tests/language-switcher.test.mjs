@@ -77,3 +77,20 @@ test('页头初始化语言交互，下拉状态及箭头共用 open，间隙提
   assert.match(css, /\.language-dropdown::before\{[^}]*top:-10px;[^}]*height:10px/);
   assert.doesNotMatch(css, /\.language-switcher:(?:hover|focus-within) \.language-dropdown\{display:block/);
 });
+
+test('Blog 语言下拉展开不取消透明页头白字，白字与按钮使用相同的背景切换条件', async () => {
+  const css = await readFile(new URL('../src/styles/blog.css', import.meta.url), 'utf8');
+  const whiteText = css.match(/(body:has\(\.blog-hero\)[^\n]+) :is\(([^\n]+)\)\{color:#fff\}/);
+  const quoteButton = css.match(/(body:has\(\.blog-hero\)[^\n]+) \.btn-dark\{/);
+  assert.ok(whiteText);
+  assert.ok(quoteButton);
+  assert.equal(whiteText[1], quoteButton[1]);
+  assert.doesNotMatch(whiteText[1], /language-switcher/);
+  for (const selector of ['.brand-name', '.brand-name span', 'nav a', '.nav-product-trigger', '.lang-switch', '.search-toggle', '.menu-toggle']) {
+    assert.ok(whiteText[2].split(',').includes(selector), `缺少透明页头白字规则：${selector}`);
+  }
+  assert.doesNotMatch(whiteText[2], /language-option|language-dropdown/);
+  for (const state of ['.is-scrolled', '.nav-open', '.nav-product-trigger[aria-expanded="true"]', '.search-toggle[aria-expanded="true"]', '.primary-submenu[open]']) {
+    assert.ok(whiteText[1].includes(state), `缺少页头背景切换条件：${state}`);
+  }
+});
