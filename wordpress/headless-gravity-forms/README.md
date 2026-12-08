@@ -13,6 +13,16 @@ wp option update headless_gf_config '{"form_id":1,"fields":{"name":1,"company":3
 
 插件不提供后台配置页面。可通过 WP-CLI 或 `headless_gf_config` Filter 配置；未启用 Turnstile 时不需要密钥。选项为空时拒绝提交，不自动创建或修改表单。迁移后需配置前端正式来源（协议、域名、端口精确匹配，无尾部斜线）。生产环境应移除本地开发来源，保留 HTTPS 正式来源。
 
+`allowed_origins` 是 WordPress 数据库选项 `headless_gf_config` 的一部分，不是 Cloudflare Turnstile Widget 的 Hostnames，也不是前端 GraphQL 接口地址。插件会将浏览器的 `Origin`（例如 `https://example.com`）与该列表精确比较；列表项必须包含协议，可包含非默认端口，不带路径或末尾斜线。若 GraphQL 返回 `origin_not_allowed`，先在实际处理请求的生产 WordPress 实例检查运行配置：
+
+```bash
+wp option get headless_gf_config --format=json
+wp option patch update headless_gf_config allowed_origins '["https://example.com","https://www.example.com"]' --format=json
+wp option get headless_gf_config --format=json
+```
+
+请将示例域名替换为实际承载表单的前端来源；不要把 GraphQL API 域名加入列表来代替前端域名。`wp option patch update` 只更新 `allowed_origins`，保留同一选项中的表单 ID 和字段映射。若服务器上以 root 运行 WP-CLI，按环境需要追加 `--allow-root`。若数据库选项已正确但仍报错，检查 `headless_gf_config` Filter 是否覆盖了该选项。
+
 ### 可选 Cloudflare Turnstile（1.3.0）
 
 此功能独立于主题，复用现有 RFQ 配置和 mutation 包装层，不新增表单字段、数据库表或第三方 PHP 依赖。前端构建配置 `PUBLIC_TURNSTILE_SITE_KEY`；后台在 `wp-config.php` 的加载 WordPress 代码之前加入以下占位配置，并在实际环境替换值（真实密钥不得入库）：

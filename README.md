@@ -35,7 +35,18 @@ Products 下配置为站内 `/product-category/{slug}/` 的二级菜单会在构
 
 ## WordPress 菜单配置
 
-在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
+在 WordPress 将菜单分配给 `PRIMARY` 位置，安装并启用 WPGraphQL 和提供 WooCommerce 产品 GraphQL 类型的扩展。产品卡片的菜单项需关联 WooCommerce 产品，并在产品中设置产品图片；未设置时后端可能返回 WooCommerce 默认占位图。构建和开发服务器需要访问 GraphQL 端点：可将 `.env.example` 复制为 `.env`，设置 `WORDPRESS_GRAPHQL_URL`；本地未设置时默认为 `https://ebike.local/graphql`。修改菜单或产品图片后需重新构建静态站点；查询失败、菜单不存在或为空时构建会报错，不会静默使用过期菜单。部署构建环境也必须能访问并信任该端点。
+
+### Cloudflare Pages 部署配置
+
+Cloudflare Pages 的构建环境不能访问本机的 `ebike.local`。项目设置使用根目录 `/`，构建命令为 `npm run build`，输出目录为 `dist`。在 Pages 项目的 **Settings → Environment variables** 中，为实际部署环境（至少 Production）新增以下变量，并将值替换为 WordPress 对外可访问的 HTTPS GraphQL 地址：
+
+```text
+WORDPRESS_GRAPHQL_URL=https://你的-wordpress-域名/graphql
+PUBLIC_WORDPRESS_GRAPHQL_URL=https://你的-wordpress-域名/graphql
+```
+
+`WORDPRESS_GRAPHQL_URL` 用于构建时读取菜单、产品、分类和 Blog；`PUBLIC_WORDPRESS_GRAPHQL_URL` 用于浏览器提交询价及 Blog 评论。两者可以相同，但不能继续使用 `https://ebike.local/graphql`。保存变量后重新部署，不要只重试旧构建。若 WordPress 使用自定义 GraphQL 路径，应填写实际路径，并确认该地址从公网可以返回 WPGraphQL 响应（不是站点首页或 404 页面）。
 
 后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文、Hindi 和 Portuguese 页面将首页、产品概览、定制、关于、联系及站内产品分类映射到各自语言前缀，核心菜单标题使用对应译文；其余后台项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 英文详情、`/zh/product/{slug}/`、`/hi/product/{slug}/`、`/pt/product/{slug}/` 译文详情及菜单驱动的四语分类路由；产品菜单链接按 WPML 翻译关联替换为目标语言的实际 slug，缺译文时保留英文入口。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 
@@ -135,7 +146,7 @@ Blog 回归测试位于 `tests/blog.test.mjs`，随 `npm test` 执行，覆盖�
 
 四语联系页和全站询价弹窗统一使用 `src/components/RFQForm.astro` 和 `src/scripts/rfq.mjs`，通过 WPGraphQL 原生 `submitGfForm` mutation 提交，不再使用 Formspree 或自定义 REST 提交路由。界面标签、校验、提交状态和 Turnstile 语言随当前页面切换，字段名与提交数据协议保持一致。`PUBLIC_WORDPRESS_GRAPHQL_URL` 是浏览器可公开访问的提交地址，默认 `https://ebike.local/graphql`；与构建时使用的 `WORDPRESS_GRAPHQL_URL` 分别配置。部署到正式域名时须修改并重新构建，不能继续使用本地域名。国家选择器使用本地打包的 `flag-icons` 展示旗帜，不依赖操作系统 Emoji 字体或第三方图片服务；提交值中的国家名称仍使用英文标准名称，以保持后台数据一致。
 
-WordPress 需启用 Gravity Forms、WPGraphQL、WPGraphQL for Gravity Forms，以及仓库内的 [Headless Gravity Forms Bridge](wordpress/headless-gravity-forms/README.md) 安全扩展，按插件文档配置表单 ID、字段映射和精确前端来源白名单。本地后端 RFQ 表单 ID 为 `1`，字段映射为 Full Name `1`、Company Name `3`、Email `4`、Country `5`、Phone `9`、Message `6`、Page URL `7`、IP `8`。最后两个字段必须为 Hidden；插件不修改原表单结构、不创建数据库表。前端 mutation 的表单及字段 ID 当前按此结构配置；更换表单时需同时修改 `rfq.mjs` 与后端映射。Gravity Forms 返回公开字段校验错误时，桥接层保留 `errors { id message }`，前端显示具体可修正原因；配置、来源及服务端异常仍只显示受控通用错误。
+WordPress 需启用 Gravity Forms、WPGraphQL、WPGraphQL for Gravity Forms，以及仓库内的 [Headless Gravity Forms Bridge](wordpress/headless-gravity-forms/README.md) 安全扩展，按插件文档配置表单 ID、字段映射和精确前端来源白名单。本地后端 RFQ 表单 ID 为 `1`，字段映射为 Full Name `1`、Company Name `3`、Email `4`、Country `5`、Phone `9`、Message `6`、Page URL `7`、IP `8`。最后两个字段必须为 Hidden；插件不修改原表单结构、不创建数据库表。`allowed_origins` 是 WordPress 选项 `headless_gf_config` 中的前端来源白名单，格式如 `https://hcjwf.com`；它不同于 `PUBLIC_WORDPRESS_GRAPHQL_URL` 指向的 GraphQL API 地址，也不同于 Turnstile Widget 的 Hostnames。若提交返回 `origin_not_allowed`，应检查实际 WordPress 实例中的该选项及 `headless_gf_config` Filter，而不是只检查 Turnstile Hostnames；查看和安全更新命令见插件文档。前端 mutation 的表单及字段 ID 当前按此结构配置；更换表单时需同时修改 `rfq.mjs` 与后端映射。Gravity Forms 返回公开字段校验错误时，桥接层保留 `errors { id message }`，前端显示具体可修正原因；配置、来源及服务端异常仍只显示受控通用错误。
 
 前端可见字段与 Gravity Forms 后台结构保持一致：Full Name、Company Name、Email、Country、Phone、Message；Page URL 和 IP 为隐藏字段。Country 使用可搜索 Combobox 下拉，展示国家旗帜与名称，支持键盘导航和输入筛选，后端仍按 Gravity Forms 的单行文本字段保存。
 
