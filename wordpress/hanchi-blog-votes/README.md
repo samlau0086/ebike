@@ -13,6 +13,8 @@ wp-content/mu-plugins/
 
 插件注册 `Post.hanchiCommentVotes` 查询和 `hanchiVoteComment` mutation，并创建独立投票表；评论仍使用 WordPress 原生 `createComment`。生产环境需开启文章评论、配置 GraphQL CORS 和 WAF 限速。插件只保存基于 WordPress salt 的 HMAC，不保存访客原始 token，停用时保留投票数据。
 
+Cloudflare 的 Cache Rules／Security Rules 配置、限流及验收步骤见 [Cloudflare 缓存与安全配置](../../docs/CLOUDFLARE.md)。GraphQL 不使用共享边缘缓存或交互式挑战；投票响应包含访客状态，不能跨访客复用缓存。评论、投票、询价和构建查询共用 GraphQL 路径，网关限流需考虑总请求量，不能直接套用 RFQ 的提交频率。本插件不自动设置 Cloudflare 规则。
+
 ## 1.1.0 升级与批量查询
 
 将新版 `hanchi-blog-votes.php` 替换到实际安装目录 `wp-content/mu-plugins/hanchi-blog-votes/hanchi-blog-votes.php`，保留根目录加载入口。若此前直接安装在 MU 根目录，应更新那个实际加载的文件，避免同时安装两份。仅发布 Astro 前端或更新本仓库不会自动升级后端插件。

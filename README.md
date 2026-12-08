@@ -16,7 +16,7 @@
 - `src/styles.css`：共用样式与响应式布局。
 - `src/data/products.mjs`：产品查询、分页、数据归一化与 Product JSON-LD。
 - `src/components/ProductDetail.astro`、`src/styles/product-detail.css`：产品详情布局及响应式样式。
-- `docs/`：产品详情 ACF 字段定义表及可导入 JSON。
+- `docs/`：ACF 字段定义表、可导入 JSON，以及 Cloudflare 缓存与安全配置说明。
 - `tests/`：Node.js 原生回归测试。
 - `wordpress/headless-gravity-forms/`：独立 Gravity Forms 公开提交桥接插件及安装说明。
 - `public/`：静态资源。
@@ -47,6 +47,12 @@ PUBLIC_WORDPRESS_GRAPHQL_URL=https://你的-wordpress-域名/graphql
 ```
 
 `WORDPRESS_GRAPHQL_URL` 用于构建时读取菜单、产品、分类和 Blog；`PUBLIC_WORDPRESS_GRAPHQL_URL` 用于浏览器提交询价及 Blog 评论。两者可以相同，但不能继续使用 `https://ebike.local/graphql`。保存变量后重新部署，不要只重试旧构建。若 WordPress 使用自定义 GraphQL 路径，应填写实际路径，并确认该地址从公网可以返回 WPGraphQL 响应（不是站点首页或 404 页面）。
+
+#### Cache Rules 与 Security Rules
+
+配置步骤、可替换的规则表达式、执行顺序、套餐限制及验收／回滚方法见 [Cloudflare 缓存与安全配置](docs/CLOUDFLARE.md)。该文档是建议配置，不代表已在 Cloudflare 账户中启用。
+
+前端 Pages 优先使用内置缓存，不对全站 HTML 强制长缓存；WordPress 后台与 GraphQL 绕过边缘缓存。GraphQL 同时承载构建查询、询价、评论和投票，不能配置为交互式挑战页，也不能按 RFQ 提交次数限制整个接口；跨域部署必须允许 OPTIONS 预检及 `X-Turnstile-Token` Header。安全例外应只处理实际命中的误报规则，不能整体跳过 WAF 或限流。
 
 后端同源链接映射为前端相同路径，保留查询参数和锚点；外部 HTTP(S) 链接保持原地址。中文、Hindi 和 Portuguese 页面将首页、产品概览、定制、关于、联系及站内产品分类映射到各自语言前缀，核心菜单标题使用对应译文；其余后台项目沿用 WordPress 标题和原路径。前端已提供 `/product/{slug}/` 英文详情、`/zh/product/{slug}/`、`/hi/product/{slug}/`、`/pt/product/{slug}/` 译文详情及菜单驱动的四语分类路由；产品菜单链接按 WPML 翻译关联替换为目标语言的实际 slug，缺译文时保留英文入口。菜单数据与静态页面在构建时生成，但产品图片由浏览器直接从返回的图片地址加载，因此访客必须能访问并信任该地址；正式部署时不可使用仅本机可访问的 `ebike.local` 图片地址。
 

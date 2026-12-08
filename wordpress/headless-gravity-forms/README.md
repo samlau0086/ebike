@@ -58,6 +58,8 @@ WordPress 位于 CDN/反向代理后时，必须在服务器验证可信代理�
 
 ## 安全与限制
 
+使用 Cloudflare 时，部署侧 Cache Rules、Security Rules、GraphQL 预检、限流及误报处理见 [Cloudflare 缓存与安全配置](../../docs/CLOUDFLARE.md)。本插件不会自动创建 Cloudflare 规则；GraphQL 应绕过共享缓存，不返回交互式挑战页，也不能整体跳过 WAF。该部署文档中的域名和路径须替换为当前站点的实际值。
+
 - 这是匿名公开询价接口，无需登录和 API Key；Origin 白名单与 CORS 限制浏览器来源，不等于机器人身份验证。
 - 验证字段类型、文本长度、姓名、邮箱、字段映射及来源；提取后的业务数据最多 24,000 字节（非整个 GraphQL 请求限制）。仅支持当前文档所列简单字段，不支持分页、文件上传或 Gravity Forms 内置验证码字段；Turnstile 通过独立 Header 接入。
 - 基础限流每个 IP 10 分钟最多 10 次有效格式请求，使用加盐哈希键，不将原始 IP 写入限流键。Transient 计数不是原子锁；生产环境应增加网关并发限流和防机器人措施。
