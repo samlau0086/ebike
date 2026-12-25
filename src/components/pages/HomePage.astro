@@ -1,4 +1,12 @@
 ---
+import { Image } from 'astro:assets';
+import equipmentYard from '../../assets/business/engineering-machinery/equipment-yard.webp';
+import drillingRigDetail from '../../assets/business/engineering-machinery/drilling-rig-detail.webp';
+import drillingRigRow from '../../assets/business/engineering-machinery/drilling-rig-row.webp';
+import drillingRigSide from '../../assets/business/engineering-machinery/drilling-rig-side.webp';
+import drillingRigTower from '../../assets/business/engineering-machinery/drilling-rig-tower.webp';
+import equipmentLine from '../../assets/business/engineering-machinery/equipment-line.webp';
+import truckMountedRig from '../../assets/business/engineering-machinery/truck-mounted-rig.webp';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../Header.astro';
 import Footer from '../Footer.astro';
@@ -9,12 +17,58 @@ import '../../styles.css';
 const { lang = 'en' } = Astro.props;
 const t = translator(lang);
 const href = path => localizePath(path, lang);
+const engineeringImages = [
+  equipmentYard,
+  drillingRigDetail,
+  drillingRigRow,
+  drillingRigSide,
+  drillingRigTower,
+  equipmentLine,
+  truckMountedRig
+];
 ---
 <BaseLayout title={t('Hanchi | Electric Mobility OEM & ODM Manufacturing')} description={t('Electric two-wheelers, OEM and ODM manufacturing, and global export solutions.')}>
 <Header lang={lang} />
 <main>
 <section class="hero factory-hero"><FactoryPhoto photo="workshop" alt={t('Two-wheeler production workshop panorama')} class="factory-hero-image" hero /><div class="hero-content"><div class="eyebrow hero-kicker">{t('ELECTRIC MOBILITY · OEM & ODM · GLOBAL EXPORT')}</div><h1>{t('Built Around Your Market.')} <span style="color:#c5e889">{t('Made to Move.')}</span></h1><p>{t('Your partner for electric bicycles and two-wheelers — combining in-house R&D, vehicle manufacturing and export operations to bring market-ready mobility solutions to the world.')}</p><div class="actions"><a class="btn btn-accent" href={href('/oem-odm/')}>{t('Explore OEM & ODM')} <span>↗</span></a><a class="btn btn-outline" href={href('/products/')}>{t('Explore Products')} <span>→</span></a></div><div class="hero-note"><div><strong>¥180M</strong>{t('Annual export value')}</div><div><strong>4</strong>{t('Key export regions')}</div><div><strong>1</strong>{t('Integrated value chain')}</div></div></div></section>
 <section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">{t('WHY HANCHI')}</div><h2>{t('Manufacturing strength. Market-focused solutions.')}</h2></div><p>{t('We connect vehicle development and production with international trade, helping overseas partners source products and coordinate orders through one integrated group.')}</p></div><div class="stats"><div class="stat"><strong>2</strong><span>{t('In-house product lines')}</span></div><div class="stat"><strong>3</strong><span>{t('Group entities')}</span></div><div class="stat"><strong>3</strong><span>{t('Export product categories')}</span></div><div class="stat"><strong>4</strong><span>{t('Key export regions')}</span></div></div></div></section>
+<section class="section section-soft business-section"><div class="container"><div class="section-head"><div><div class="eyebrow">{t('GROUP BUSINESS')}</div><h2>{t('Three business platforms. One connected group.')}</h2></div><p>{t('From engineering and OEM development to international trade, each platform supports a different stage of your mobility project.')}</p></div><div class="business-grid"><article class="business-card"><div class="business-carousel" data-business-carousel tabindex="0"><div class="business-carousel-track">{engineeringImages.map((image, index) => <div class:list={['business-carousel-slide', index === 0 && 'is-active']} data-carousel-slide={index}><Image src={image} alt={t('Resource drilling equipment project image')} width={800} widths={[320, 480, 640, 800]} sizes="(max-width: 680px) 90vw, (max-width: 900px) 44vw, 380px" format="webp" quality={80} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /></div>)}</div><button class="business-carousel-control business-carousel-prev" type="button" data-carousel-prev aria-label={t('Previous engineering machinery image')}>‹</button><button class="business-carousel-control business-carousel-next" type="button" data-carousel-next aria-label={t('Next engineering machinery image')}>›</button><div class="business-carousel-dots" role="tablist" aria-label={t('Engineering machinery image navigation')}>{engineeringImages.map((_, index) => <button class:list={['business-carousel-dot', index === 0 && 'is-active']} type="button" data-carousel-dot={index} role="tab" aria-label={`${t('Show engineering machinery image')} ${index + 1}`} aria-selected={index === 0}></button>)}</div></div><div class="business-body"><span class="business-index">01</span><h3>{t('Engineering Machinery')}</h3><p>{t('Resource drilling equipment backed by coordinated manufacturing and supply capabilities, with project-specific configuration and delivery support.')}</p><a class="text-link" href={href('/about/')}>{t('Learn about this platform →')}</a></div></article><article class="business-card"><div class="business-image"><FactoryPhoto photo="assembly" alt={t('Electric motorcycle and two-wheeler OEM assembly')} /></div><div class="business-body"><span class="business-index">02</span><h3>{t('Electric Motorcycles & OEM')}</h3><p>{t('Electric motorcycles and two-wheelers with OEM customization, product adaptation and production support.')}</p><a class="text-link" href={href('/oem-odm/')}>{t('Explore OEM capabilities →')}</a></div></article><article class="business-card"><div class="business-image"><FactoryPhoto photo="warehouse" alt={t('Export-ready vehicles prepared for international trade')} /></div><div class="business-body"><span class="business-index">03</span><h3>{t('Hong Kong International Trade')}</h3><p>{t('International sourcing, export coordination and cross-border trade support for mobility products and partners.')}</p><a class="text-link" href={href('/about/')}>{t('Explore trade services →')}</a></div></article></div><p class="business-image-note">{t('The engineering machinery carousel uses supplied project material. Supplier names, logos and product model references are not used in the page copy.')}</p></div></section>
+<script>
+  const initBusinessCarousels = (root = document) => {
+    root.querySelectorAll('[data-business-carousel]').forEach((carousel) => {
+      const slides = [...carousel.querySelectorAll('[data-carousel-slide]')];
+      const dots = [...carousel.querySelectorAll('[data-carousel-dot]')];
+      if (slides.length < 2) return;
+      let current = 0;
+      let timer;
+      const show = (index) => {
+        current = (index + slides.length) % slides.length;
+        slides.forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === current));
+        dots.forEach((dot, dotIndex) => {
+          const active = dotIndex === current;
+          dot.classList.toggle('is-active', active);
+          dot.setAttribute('aria-selected', String(active));
+        });
+      };
+      const restart = () => {
+        window.clearInterval(timer);
+        timer = window.setInterval(() => show(current + 1), 5000);
+      };
+      carousel.querySelector('[data-carousel-prev]')?.addEventListener('click', () => { show(current - 1); restart(); });
+      carousel.querySelector('[data-carousel-next]')?.addEventListener('click', () => { show(current + 1); restart(); });
+      dots.forEach((dot, dotIndex) => dot.addEventListener('click', () => { show(dotIndex); restart(); }));
+      carousel.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') { show(current - 1); restart(); }
+        if (event.key === 'ArrowRight') { show(current + 1); restart(); }
+      });
+      carousel.addEventListener('mouseenter', () => window.clearInterval(timer));
+      carousel.addEventListener('mouseleave', restart);
+      show(0);
+      restart();
+    });
+  };
+  initBusinessCarousels();
+</script>
 <section class="section section-soft"><div class="container split"><FactoryPhoto photo="warehouse" alt={t('Finished two-wheelers arranged in the warehouse')} class="factory-split-image" /><div class="split-copy"><div class="eyebrow">{t('ONE GROUP · CONNECTED CAPABILITIES')}</div><h2>{t('From product development to overseas delivery.')}</h2><p>{t('Henan Hanchi Technology Group combines vehicle R&D and manufacturing with coordinated export operations. Product specifications, production schedules and shipment planning can be aligned within one group.')}</p><ul class="check-list"><li>{t('In-house motorcycle and electric two-wheeler R&D')}</li><li>{t('Vehicle production, assembly and final inspection')}</li><li>{t('Product configuration and market adaptation')}</li><li>{t('Export coordination and international logistics')}</li></ul><a class="text-link" href={href('/about/')}>{t('Discover Hanchi Group →')}</a></div></div></section>
 <section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">{t('PRODUCT PORTFOLIO')}</div><h2>{t('Two-wheelers for different markets and needs.')}</h2></div><a class="text-link" href={href('/products/')}>{t('View all products →')}</a></div><div class="grid-3"><article class="product-card"><div class="product-image" style="background-image:url('https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=80')"></div><div class="product-body"><h3>{t('Electric Bicycles')}</h3><p>{t('Electric bicycle solutions for daily mobility and local market demand.')}</p><a class="text-link" href={lang === 'en' ? '/products/electric-bicycles/' : href('/products/')}>{t('Explore category →')}</a></div></article><article class="product-card"><div class="product-image" style="background-image:url('https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80')"></div><div class="product-body"><h3>{t('Electric Two-Wheelers')}</h3><p>{t('Electric mobility products supported by in-house development and production.')}</p><a class="text-link" href={lang === 'en' ? '/products/electric-two-wheelers/' : href('/products/')}>{t('Explore category →')}</a></div></article><article class="product-card"><div class="product-image" style="background-image:url('https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80')"></div><div class="product-body"><h3>{t('Motorcycles')}</h3><p>{t('Motorcycle manufacturing and export options for overseas partners.')}</p><a class="text-link" href={lang === 'en' ? '/products/motorcycles/' : href('/products/')}>{t('Explore category →')}</a></div></article></div></div></section>
 <section class="section section-soft"><div class="container"><div class="section-head"><div><div class="eyebrow">{t('OEM & ODM SOLUTIONS')}</div><h2>{t('Your requirements shape the product.')}</h2></div><p>{t('Discuss vehicle configuration, target-market requirements, order quantities and long-term supply plans with our team.')}</p></div><div class="grid-3"><div class="feature-card"><div class="feature-icon">✳</div><h3>{t('OEM Cooperation')}</h3><p>{t('Work with our manufacturing team on agreed product specifications, configuration requirements and order execution.')}</p></div><div class="feature-card"><div class="feature-icon">⌘</div><h3>{t('ODM Development')}</h3><p>{t('Discuss model development, specification definition, prototyping and process validation for your project.')}</p></div><div class="feature-card"><div class="feature-icon">◎</div><h3>{t('Market Adaptation')}</h3><p>{t('Align product configuration and preparation with local road conditions, operating environments and preferences.')}</p></div></div><div style="margin-top:32px"><a class="btn btn-dark" href={href('/oem-odm/')}>{t('Discuss Your Project')} <span>↗</span></a></div></div></section>
