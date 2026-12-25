@@ -58,6 +58,10 @@ test('隔离静态构建生成真实四语详情、卡片、菜单、搜索与�
       assert.ok(detail.includes(`<h1>${name}</h1>`));
       for (const [, , , , target] of variants) assert.ok(detail.includes(`href="${target}"`), `${path} 缺少语言切换 ${target}`);
       const prefix = lang === 'en' ? '' : `${lang}/`;
+      const home = await html(prefix);
+      const engineering = home.match(/<section class="section engineering-section"[\s\S]*?<\/section>/)?.[0];
+      assert.ok(engineering, `${lang} 首页缺少独立工程机械区域`);
+      assert.equal((engineering.match(/data-carousel-slide=/g) || []).length, 7);
       const catalog = await html(`${prefix}products`);
       assert.ok(catalog.includes(`class="catalog-more" href="${href}"`));
       assert.ok(catalog.includes(`href="${href}?ref=menu#specs"`));

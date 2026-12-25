@@ -46,6 +46,8 @@ export const pageTranslations = {
   'Three business platforms. One connected group.': ['三大业务板块，一体化集团协同。', 'तीन व्यावसायिक मंच। एक समन्वित समूह।', 'Três plataformas de negócio. Um grupo integrado.'],
   'From engineering and OEM development to international trade, each platform supports a different stage of your mobility project.': ['从工程机械、OEM 开发到国际贸易，三大板块协同支持您的出行项目。', 'इंजीनियरिंग और OEM विकास से लेकर अंतरराष्ट्रीय व्यापार तक, हर मंच आपके मोबिलिटी प्रोजेक्ट के एक चरण को सहयोग देता है।', 'Da engenharia e desenvolvimento OEM ao comércio internacional, cada plataforma apoia uma fase diferente do seu projeto de mobilidade.'],
   'Engineering Machinery': ['工程机械', 'इंजीनियरिंग मशीनरी', 'Máquinas de engenharia'],
+  'Resource drilling equipment. Manufacturing and supply support.': ['资源钻采装备与制造配套能力。', 'संसाधन ड्रिलिंग उपकरण। विनिर्माण और आपूर्ति सहायता।', 'Equipamentos de perfuração de recursos. Apoio ao fabrico e fornecimento.'],
+  'Pause slideshow': ['暂停自动轮播', 'स्लाइडशो रोकें', 'Pausar apresentação'],
   'Resource drilling rigs arranged at an equipment yard': ['设备场地中排列的资源钻采钻机', 'उपकरण परिसर में व्यवस्थित संसाधन ड्रिलिंग रिग', 'Equipamentos de perfuração de recursos alinhados num pátio'],
   'Resource drilling equipment project image': ['资源钻采设备项目图片', 'संसाधन ड्रिलिंग उपकरण परियोजना छवि', 'Imagem de projeto de equipamento de perfuração de recursos'],
   'Previous engineering machinery image': ['上一张工程机械图片', 'इंजीनियरिंग मशीनरी की पिछली छवि', 'Imagem anterior de máquinas de engenharia'],

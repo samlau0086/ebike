@@ -6,6 +6,25 @@ import { pageTranslations } from '../src/data/page-translations.mjs';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
+test('工程机械七图轮播位于三大业务之外的独立区域', async () => {
+  const home = await read('src/components/pages/HomePage.astro');
+  const business = home.match(/<section class="section section-soft business-section">[\s\S]*?<\/section>/)?.[0];
+  const engineering = home.match(/<section class="section engineering-section"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(business);
+  assert.ok(engineering);
+  assert.equal((business.match(/class="business-card"/g) || []).length, 3);
+  assert.ok(!business.includes('data-business-carousel'));
+  assert.ok(business.includes('href="#engineering-machinery"'));
+  assert.ok(home.indexOf(engineering) > home.indexOf(business));
+  assert.ok(engineering.includes('aria-labelledby="engineering-title"'));
+  assert.ok(engineering.includes('engineeringImages.map'));
+  assert.ok(engineering.includes('data-business-carousel'));
+  assert.ok(engineering.includes('data-carousel-pause'));
+  const images = await readdir(new URL('../src/assets/business/engineering-machinery/', import.meta.url));
+  assert.equal(images.length, 7);
+  for (const file of images) assert.ok(home.includes(`engineering-machinery/${file}`));
+});
+
 test('八张本地工厂素材内容唯一，且全部接入对应页面', async () => {
   const files = await readdir(new URL('../src/assets/factory/', import.meta.url));
   assert.equal(files.length, 8);
