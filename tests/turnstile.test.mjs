@@ -33,7 +33,7 @@ test('两张表单独立验证、过期、异常、成功重置及失败保留�
   try {
     const forms = [fakeForm(), fakeForm('site-key', 'en')], widgets = [], resetIds = [], submissions = [];
     const api = {
-      render(container, options) { widgets.push(options); assert.equal(options.size, 'compact'); return widgets.length - 1; },
+      render(container, options) { widgets.push(options); assert.equal(options.size, 'normal'); return widgets.length - 1; },
       reset(id) { resetIds.push(id); },
     };
     let fail = false;

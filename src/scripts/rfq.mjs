@@ -62,7 +62,7 @@ export function initRFQForms(root = document, submit = submitRFQ, loadVerificati
         api = verification;
         const container = form.querySelector('[data-rfq-verification]');
         widgetId = api.render(container, {
-          sitekey: siteKey, action: 'rfq', theme: 'light', size: container.clientWidth >= 300 ? 'flexible' : 'compact', language: { zh: 'zh-cn', hi: 'hi', pt: 'pt' }[lang] || 'en',
+          sitekey: siteKey, action: 'rfq', theme: 'light', size: 'normal', language: { zh: 'zh-cn', hi: 'hi', pt: 'pt' }[lang] || 'en',
           'response-field': false,
           callback: value => {
             token = value;
