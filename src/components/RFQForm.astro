@@ -29,7 +29,7 @@ const fieldId = `rfq-${modal ? 'modal' : 'contact'}-${lang}`;
   [data-form-status]:empty { display: none; }
   [data-form-status][data-error] { color: #a52a20; }
   button:disabled { opacity: .65; cursor: wait; }
-  .rfq-verification { min-width: 0; width: 100%; }
+  .rfq-verification { display: flex; align-items: flex-start; min-width: 0; width: 100%; min-height: 65px; overflow: visible; }
 </style>
 <script>
   import { initRFQForms } from '../scripts/rfq.mjs';
