@@ -20,6 +20,13 @@ test('工程机械七图轮播位于三大业务之外的独立区域', async ()
   assert.ok(engineering.includes('engineeringImages.map'));
   assert.ok(engineering.includes('data-business-carousel'));
   assert.ok(engineering.includes('data-carousel-pause'));
+  assert.ok(home.includes('is-previous'));
+  assert.ok(home.includes('is-next'));
+  const css = await read('src/styles.css');
+  assert.match(css, /\.engineering-carousel \.business-carousel-slide\.is-previous/);
+  assert.match(css, /\.engineering-carousel \.business-carousel-slide\.is-active/);
+  assert.match(css, /\.engineering-carousel \.business-carousel-slide\.is-next/);
+  assert.match(css, /@media\(max-width:680px\)[\s\S]*?\.engineering-carousel \.business-carousel-slide/);
   const images = await readdir(new URL('../src/assets/business/engineering-machinery/', import.meta.url));
   assert.equal(images.length, 7);
   for (const file of images) assert.ok(home.includes(`engineering-machinery/${file}`));

@@ -74,8 +74,13 @@ const engineeringImages = [
       const show = (index) => {
         current = (index + slides.length) % slides.length;
         slides.forEach((slide, slideIndex) => {
-          slide.classList.toggle('is-active', slideIndex === current);
-          slide.setAttribute('aria-hidden', String(slideIndex !== current));
+          const isActive = slideIndex === current;
+          const isPrevious = slideIndex === (current - 1 + slides.length) % slides.length;
+          const isNext = slideIndex === (current + 1) % slides.length;
+          slide.classList.toggle('is-active', isActive);
+          slide.classList.toggle('is-previous', isPrevious);
+          slide.classList.toggle('is-next', isNext);
+          slide.setAttribute('aria-hidden', String(!isActive && !isPrevious && !isNext));
         });
         dots.forEach((dot, dotIndex) => {
           const active = dotIndex === current;
